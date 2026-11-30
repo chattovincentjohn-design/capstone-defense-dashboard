@@ -214,15 +214,10 @@ export default function RegisterPage() {
                 Your adviser verifies your endorsement in CDEMS. Not in the list? Ask them to create their CDEMS account first.
               </p>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="r-ms">Manuscript link (PDF)</Label>
               <Input id="r-ms" type="url" value={f.manuscript_url} onChange={(e) => set("manuscript_url", e.target.value)} placeholder="https://drive.google.com/…" />
               <p className="text-[11px] text-muted-foreground">Optional. Set sharing to &quot;Anyone at JHCSC with the link can view&quot;.</p>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="r-demo">Live demo link</Label>
-              <Input id="r-demo" type="url" value={f.demo_url} onChange={(e) => set("demo_url", e.target.value)} placeholder="https://…" />
-              <p className="text-[11px] text-muted-foreground">Optional.</p>
             </div>
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="r-abs">Abstract</Label>
