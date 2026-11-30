@@ -216,7 +216,7 @@ export default function RegisterPage() {
             </div>
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="r-ms">Manuscript link (PDF)</Label>
-              <Input id="r-ms" type="url" value={f.manuscript_url} onChange={(e) => set("manuscript_url", e.target.value)} placeholder="https://drive.google.com/…" />
+              <Input id="r-ms" type="url" value={f.manuscript_url} onChange={(e) => set("manuscript_url", e.target.value)} />
               <p className="text-[11px] text-muted-foreground">Optional. Set sharing to &quot;Anyone at JHCSC with the link can view&quot;.</p>
             </div>
             <div className="space-y-1 sm:col-span-2">

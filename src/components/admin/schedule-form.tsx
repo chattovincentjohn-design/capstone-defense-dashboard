@@ -188,7 +188,7 @@ export function ScheduleForm({ state, users, editing, prefill, request, busy = f
             </div>
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="sf-ms">Manuscript URL (PDF)</Label>
-              <Input id="sf-ms" type="url" value={f.manuscriptUrl} onChange={(e) => set("manuscriptUrl", e.target.value)} placeholder="https://…" />
+              <Input id="sf-ms" type="url" value={f.manuscriptUrl} onChange={(e) => set("manuscriptUrl", e.target.value)} />
             </div>
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="sf-abs">Abstract</Label>
