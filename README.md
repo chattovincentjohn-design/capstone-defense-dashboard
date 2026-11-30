@@ -28,9 +28,19 @@ resolve revisions, and open the printable Rating Sheet and Minutes. **Reset demo
 Group leaders register their own project and members on the public **/register** page. In the console's
 **Registrations** tab the Coordinator opens or closes registration and sets the registration code that
 leaders must enter (signed-out visitors can only call `registration_form_info` and
-`submit_group_registration`, and only with the right code). Each submission has a **Schedule defense**
-button that opens the schedule form already filled in; once scheduled, the students' sign-in accounts are
-created from the **Groups** tab as usual.
+`submit_group_registration`, and only with the right code).
+
+- **Endorsement required.** The group uploads a digital or scanned copy of its signed endorsement (PDF, JPG
+  or PNG, up to 10 MB, private `endorsements` bucket) and must choose its capstone adviser from the CDEMS list.
+- **Adviser verifies.** The named adviser sees **Endorsements to verify** on their dashboard and verifies it,
+  or returns it with a required comment. The Coordinator can schedule only verified registrations
+  (enforced in the database).
+- **Comments before actions.** Returning an endorsement, asking for a new one, rejecting, reopening or
+  commenting all require a written comment; every action is kept in the registration's history
+  (`registration_events`).
+- **Registration Status (`/register/status`).** The group signs in with the authorized member's email and the
+  group password it set, reads the history and comments, and uploads a corrected endorsement when asked.
+- **Schedule defense** opens the schedule form already filled in and creates the group account.
 
 ## Group accounts (one per group)
 
@@ -82,7 +92,7 @@ Switch to **Engr. Liza M. Fernandez — Capstone Coordinator** and open *Coordin
   Edits can't remove a panelist who has already scored. Sessions with scores can't be deleted.
   **Export grades (CSV)** downloads results for all locked defenses.
 - **Final Grade Blend:** per stage, set how much the group score and the individual score count toward each
-  proponent's final grade (default 60/40; the two shares must total 100). Each defense keeps the blend it was
+  proponent's final grade (default 30/70 per the JHCSC Capstone Rating Sheet; the two shares must total 100). Each defense keeps the blend it was
   scheduled with, so a change only reaches defenses nobody has scored yet.
 - **Faculty Accounts** (live mode): create sign-in accounts (temporary password shown once), change role or
   department, reset a password (signs the person out everywhere), disable or re-enable sign-in. Coordinators can't
@@ -137,7 +147,7 @@ The publishable key is safe in the browser; access is enforced by the RLS polici
 | `supabase/migrations/` | Enums, tables, RLS (blind grading), RPCs `submit_evaluation`, `finalize_defense`, `resolve_revision`, Realtime publication |
 | `src/lib/admin.ts` | Scheduling validation, rubric save/versioning, CSV export (pure functions, unit-tested) |
 | `src/components/admin/` | Coordinator console: schedule manager + form, rubric editor |
-| `src/lib/grading.ts` | Weighted group/individual scoring, 60/40 blend, transmutation, variance flags, suggested verdict |
+| `src/lib/grading.ts` | Weighted group/individual scoring (1–5 rating scale: 5=98, 4=93, 3=88.5, 2=85, 1=80; points items as score ÷ max), 30/70 blend, transmutation, variance flags, suggested verdict |
 | `src/lib/signature.ts` | SHA-256 e-signatures (same format as the SQL RPCs, so they can be checked in the browser) |
 | `src/lib/store.tsx` | Store interface + demo backend; `src/lib/supabase/store.tsx` is the live backend |
 | `src/lib/permissions.ts` | Client-side copy of the RLS rules, used to decide what the UI shows |
