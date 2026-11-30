@@ -186,13 +186,9 @@ export function ScheduleForm({ state, users, editing, prefill, request, busy = f
               <Textarea id="sf-members" rows={3} value={f.membersText} onChange={(e) => set("membersText", e.target.value)}
                 placeholder={"Ana Cruz, 2022-00811, acruz@school.edu\nBen Ramos, 2022-00812"} className="font-mono text-xs" />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="sf-ms">Manuscript URL (PDF)</Label>
               <Input id="sf-ms" type="url" value={f.manuscriptUrl} onChange={(e) => set("manuscriptUrl", e.target.value)} placeholder="https://…" />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="sf-demo">Live demo URL</Label>
-              <Input id="sf-demo" type="url" value={f.demoUrl} onChange={(e) => set("demoUrl", e.target.value)} placeholder="https://…" />
             </div>
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="sf-abs">Abstract</Label>

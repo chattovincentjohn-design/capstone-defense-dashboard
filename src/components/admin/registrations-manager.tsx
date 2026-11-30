@@ -134,11 +134,8 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
                 </tbody>
               </table>
             </div>
-            {(r.manuscript_url || r.demo_url) && (
-              <p className="flex flex-wrap gap-3 text-xs">
-                {r.manuscript_url && <a className="text-primary hover:underline" href={r.manuscript_url} target="_blank" rel="noreferrer">Manuscript ↗</a>}
-                {r.demo_url && <a className="text-primary hover:underline" href={r.demo_url} target="_blank" rel="noreferrer">Live demo ↗</a>}
-              </p>
+            {r.manuscript_url && (
+              <p className="text-xs"><a className="text-primary hover:underline" href={r.manuscript_url} target="_blank" rel="noreferrer">Manuscript ↗</a></p>
             )}
             {r.abstract && <p className="whitespace-pre-line rounded-md border bg-background/40 p-2 text-xs text-muted-foreground">{r.abstract}</p>}
 

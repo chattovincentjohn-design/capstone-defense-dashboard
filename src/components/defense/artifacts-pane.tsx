@@ -1,13 +1,13 @@
 "use client";
 import * as React from "react";
-import { ExternalLink, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CHAPTER_TITLES } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import type { CapstoneProject } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/** Manuscript (per chapter when the group uploaded chapters), abstract and demo link. */
+/** Manuscript (per chapter when the group uploaded chapters) and abstract. */
 export function ArtifactsPane({ project }: { project: CapstoneProject }) {
   const { ops } = useStore();
   const chapters = Object.entries(project.manuscript_chapters ?? {}).sort(([a], [b]) => Number(a) - Number(b));
@@ -46,13 +46,6 @@ export function ArtifactsPane({ project }: { project: CapstoneProject }) {
           <Button asChild size="sm" variant="outline">
             <a href={link} target="_blank" rel="noreferrer"><FileText /> Open {current && current.key !== "ms" && chapters.length ? `Chapter ${current.key}` : "Manuscript"}</a>
           </Button>
-        )}
-        {project.demo_url ? (
-          <Button asChild size="sm" variant="outline">
-            <a href={project.demo_url} target="_blank" rel="noreferrer"><ExternalLink /> Live System Demo</a>
-          </Button>
-        ) : (
-          <span className="text-xs text-muted-foreground">No live demo link (proposal stage)</span>
         )}
       </div>
       {project.abstract && (
