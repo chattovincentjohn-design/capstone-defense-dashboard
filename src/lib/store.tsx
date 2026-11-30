@@ -15,7 +15,7 @@ import { seedBundles, seedGrading, seedRubric, USERS } from "./mock-data";
 import { resolveViewer, type Viewer } from "./permissions";
 import { signEvaluation, signFinalization } from "./signature";
 import type {
-  AccessSettings, Account, AccountInput, EndorsementStatus, DefenseMinutes, FacultySignupInput, GroupAccountActivation, GroupSignupInput, GroupSignupMatch, DefenseRequest, DefenseRequestInput, DefenseStage, GroupRegistration, MemberInput, ProjectMember, PanelComment, RegistrationFormInfo,
+  AccessSettings, Account, AccountInput, EndorsementStatus, GroupRegistrationView, RegistrationEvent, DefenseMinutes, FacultySignupInput, GroupAccountActivation, GroupSignupInput, GroupSignupMatch, DefenseRequest, DefenseRequestInput, DefenseStage, GroupRegistration, MemberInput, ProjectMember, PanelComment, RegistrationFormInfo,
   RegistrationInput, RegistrationSettings, RegistrationStatus, RubricCriterion, SessionBundle, StageBlend, User, Verdict,
 } from "./types";
 import { applyTimerAction, type TimerAction, type TimerPhase } from "./timer";
@@ -33,7 +33,7 @@ export interface State {
   /** Demo only: the editable cast. Live mode loads accounts on demand from the database. */
   accounts: Account[];
   /** Demo only: group self-registrations and their settings (live mode loads these on demand). */
-  registrations: GroupRegistration[];
+  registrations: DemoRegistration[];
   registrationSettings: RegistrationSettings;
   facultySignupSettings: AccessSettings;
   groupSignupSettings: AccessSettings;
@@ -42,6 +42,9 @@ export interface State {
   currentUserId: string;
   hydrated: boolean;
 }
+
+/** Demo keeps the history and the group password with the registration, in this browser only. */
+export type DemoRegistration = GroupRegistration & { demo_password?: string; demo_events?: RegistrationEvent[] };
 
 export type AccountPatch = Partial<Pick<Account, "full_name" | "role" | "department">>;
 
@@ -106,8 +109,16 @@ export interface StoreOps {
   endorsementLink(path: string): Promise<string>;
   /** Registrations that name the signed-in user as adviser. */
   listMyAdviseeRegistrations(): Promise<GroupRegistration[]>;
-  /** The named adviser verifies or returns a group's endorsement. */
+  /** The named adviser verifies or returns a group's endorsement (returning needs a comment). */
   reviewEndorsement(id: string, verified: boolean, note: string): Promise<void>;
+  /** A registration's history with every reviewer's comment (Coordinator or its adviser). */
+  listRegistrationEvents(id: string): Promise<RegistrationEvent[]>;
+  /** Coordinator: ask for a new endorsement, reject, reopen or comment — always with a comment. */
+  coordinatorRegistrationAction(id: string, action: "returned" | "rejected" | "reopened" | "comment", message: string): Promise<void>;
+  /** Public: the group checks its registration with the authorized member's email and group password. */
+  groupRegistrationStatus(email: string, password: string): Promise<GroupRegistrationView>;
+  /** Public: the group uploads a corrected endorsement after it was returned. */
+  resubmitEndorsement(email: string, password: string, file: File, message: string): Promise<void>;
   /** Public (signed-out) faculty sign-up; signs the new account in. */
   facultySignupInfo(code: string): Promise<{ open: boolean; valid: boolean }>;
   facultySignup(code: string, input: FacultySignupInput): Promise<void>;
@@ -227,8 +238,18 @@ async function backfillSignatures(s: State): Promise<State> {
 /** Demo: uploaded manuscripts and endorsements live only in this browser tab. */
 const demoFiles = new Map<string, string>();
 
+/** Demo mirror of private.registration_for_group(). */
+function demoGroupRegistration(s: State, email: string, password: string): DemoRegistration {
+  const e = email.trim().toLowerCase();
+  const r = [...s.registrations].sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .find((x) => x.contact_email === e && x.demo_password && x.demo_password === password);
+  if (!r) throw new Error("No registration matches that email and group password. Use the authorized member's email and the password your group set when registering.");
+  return r;
+}
+
 /** Registrations saved before endorsements existed. */
-const withEndorsementDefaults = (r: GroupRegistration): GroupRegistration => ({
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const withEndorsementDefaults = ({ demo_password, demo_events, ...r }: DemoRegistration): GroupRegistration => ({
   ...r, endorsement_path: r.endorsement_path ?? "", endorsement_status: r.endorsement_status ?? "none",
   endorsement_note: r.endorsement_note ?? "", endorsement_reviewed_at: r.endorsement_reviewed_at ?? null,
 });
@@ -568,16 +589,67 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         if (!input.endorsement_path || !demoFiles.has(input.endorsement_path)) throw new Error("Upload a digital or scanned copy of your endorsement before submitting.");
         const problems = registrationProblems(input);
         if (problems.length) throw new Error(problems.join(" "));
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { password, ...clean } = cleanRegistration(input); // demo keeps no passwords
-        const reg: GroupRegistration = {
-          ...clean, id: uid("reg"), status: "pending", created_at: new Date().toISOString(),
+        const { password, ...clean } = cleanRegistration(input);
+        const now = new Date().toISOString();
+        const reg: DemoRegistration = {
+          ...clean, id: uid("reg"), status: "pending", created_at: now,
           endorsement_status: "pending", endorsement_note: "", endorsement_reviewed_at: null,
+          demo_password: password, // demo only: kept in this browser so /register/status can be tried
+          demo_events: [{ action: "submitted", author_role: "group", author_name: "", message: "", created_at: now }],
         };
         replaceAll({ ...s, registrations: [reg, ...s.registrations] });
       },
       async listRegistrations() {
         return [...stateRef.current.registrations].map(withEndorsementDefaults).sort((a, b) => b.created_at.localeCompare(a.created_at));
+      },
+      async listRegistrationEvents(id) {
+        const r = stateRef.current.registrations.find((x) => x.id === id);
+        return r?.demo_events ?? (r ? [{ action: "submitted", author_role: "group", author_name: "", message: "", created_at: r.created_at }] : []);
+      },
+      async coordinatorRegistrationAction(id, action, message) {
+        const s = stateRef.current;
+        const me = s.accounts.find((a) => a.id === s.currentUserId);
+        if (!me || !isAdminRole(me.role)) throw new Error("Only the Capstone Coordinator can do this.");
+        const r = s.registrations.find((x) => x.id === id);
+        if (!r) throw new Error("Registration not found.");
+        const msg = message.trim();
+        if (msg.length < 5) throw new Error("Write a comment (at least 5 characters) first.");
+        let next: DemoRegistration = { ...r };
+        if (action === "returned") {
+          if (r.status !== "pending") throw new Error("Only pending registrations can be asked for a new endorsement.");
+          next = { ...next, endorsement_status: "returned", endorsement_note: msg.slice(0, 1000), endorsement_reviewed_at: new Date().toISOString() };
+        } else if (action === "rejected") {
+          if (r.status !== "pending") throw new Error("Only pending registrations can be rejected.");
+          next = { ...next, status: "rejected" };
+        } else if (action === "reopened") {
+          if (r.status === "pending") throw new Error("This registration is already pending.");
+          next = { ...next, status: "pending" };
+        }
+        next.demo_events = [...(r.demo_events ?? []), { action, author_role: "coordinator", author_name: me.full_name, message: msg, created_at: new Date().toISOString() }];
+        replaceAll({ ...s, registrations: s.registrations.map((x) => (x.id === id ? next : x)) });
+      },
+      async groupRegistrationStatus(email, password) {
+        const r = demoGroupRegistration(stateRef.current, email, password);
+        const adviser = stateRef.current.accounts.find((a) => a.id === r.adviser_id)?.full_name ?? r.adviser_name;
+        return {
+          id: r.id, group_label: r.group_label, title: r.title, academic_year: r.academic_year, adviser_name: adviser,
+          members: r.members, status: r.status, endorsement_status: r.endorsement_status ?? "none", endorsement_note: r.endorsement_note ?? "",
+          created_at: r.created_at, events: r.demo_events ?? [],
+        };
+      },
+      async resubmitEndorsement(email, password, file, message) {
+        const s = stateRef.current;
+        const r = demoGroupRegistration(s, email, password);
+        if (r.status !== "pending" || r.endorsement_status !== "returned") throw new Error("Your endorsement was not returned, so there is nothing to resubmit.");
+        const problem = endorsementFileProblem(file);
+        if (problem) throw new Error(problem);
+        const path = `incoming/${uid("e")}-${file.name}`;
+        demoFiles.set(path, URL.createObjectURL(file));
+        const who = r.members[r.authorized_index]?.student_name ?? "";
+        replaceAll({ ...s, registrations: s.registrations.map((x) => (x.id === r.id ? {
+          ...x, endorsement_path: path, endorsement_status: "pending", endorsement_note: "", endorsement_reviewed_at: null,
+          demo_events: [...(x.demo_events ?? []), { action: "resubmitted", author_role: "group", author_name: who, message: message.trim().slice(0, 1000), created_at: new Date().toISOString() }],
+        } : x)) });
       },
       async uploadEndorsement(file) {
         const s = stateRef.current;
@@ -606,10 +678,12 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         if (r.adviser_id !== s.currentUserId) throw new Error("Only the group's capstone adviser can verify this endorsement.");
         if (!r.endorsement_path) throw new Error("This registration has no endorsement to verify.");
         if (r.status !== "pending") throw new Error(`This registration is already ${r.status}.`);
-        if (!verified && note.trim().length < 5) throw new Error("Tell the group why the endorsement is returned.");
+        if (!verified && note.trim().length < 5) throw new Error("Write a comment telling the group what to fix before returning the endorsement.");
         const status: EndorsementStatus = verified ? "verified" : "returned";
+        const me = s.accounts.find((a) => a.id === s.currentUserId)?.full_name ?? "";
         replaceAll({ ...s, registrations: s.registrations.map((x) => (x.id === id
-          ? { ...x, endorsement_status: status, endorsement_note: note.trim().slice(0, 1000), endorsement_reviewed_at: new Date().toISOString() } : x)) });
+          ? { ...x, endorsement_status: status, endorsement_note: note.trim().slice(0, 1000), endorsement_reviewed_at: new Date().toISOString(),
+              demo_events: [...(x.demo_events ?? []), { action: status, author_role: "adviser" as const, author_name: me, message: note.trim().slice(0, 1000), created_at: new Date().toISOString() }] } : x)) });
       },
       async getRegistrationSettings() {
         return stateRef.current.registrationSettings;
@@ -624,7 +698,13 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         if (r && status === "scheduled" && r.status !== "scheduled" && !endorsementCleared(withEndorsementDefaults(r))) {
           throw new Error("The adviser has not verified this group's endorsement yet.");
         }
-        replaceAll({ ...s, registrations: s.registrations.map((r) => (r.id === id ? { ...r, status } : r)) });
+        const me = s.accounts.find((a) => a.id === s.currentUserId)?.full_name ?? "";
+        replaceAll({ ...s, registrations: s.registrations.map((x) => (x.id === id ? {
+          ...x, status,
+          demo_events: status === "scheduled" && x.status !== "scheduled"
+            ? [...(x.demo_events ?? []), { action: "scheduled" as const, author_role: "coordinator" as const, author_name: me, message: "", created_at: new Date().toISOString() }]
+            : x.demo_events,
+        } : x)) });
       },
       async deleteRegistration(id) {
         const s = stateRef.current;

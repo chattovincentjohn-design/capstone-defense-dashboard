@@ -1,10 +1,12 @@
 "use client";
 import * as React from "react";
-import { CalendarPlus, RotateCcw, Trash2, X } from "lucide-react";
+import { CalendarPlus, FileWarning, MessageSquare, RotateCcw, Trash2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { RegistrationHistory } from "@/components/app/registration-history";
 import { useStore } from "@/lib/store";
 import { AccessCodeCard } from "./access-code-card";
 import { EndorsementBadge, OpenEndorsementButton } from "@/components/app/endorsement-badge";
@@ -23,6 +25,8 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
   const [notice, setNotice] = React.useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState<string | null>(null);
+  const [comment, setComment] = React.useState<Record<string, string>>({});
+  const [tick, setTick] = React.useState(0);
 
   const reload = React.useCallback(async () => {
     try {
@@ -41,6 +45,7 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
       await fn();
       setNotice({ ok: true, text: ok });
       await reload();
+      setTick((t) => t + 1);
     } catch (e) {
       setNotice({ ok: false, text: errorText(e) });
     } finally {
@@ -112,7 +117,7 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
                 <OpenEndorsementButton reg={r} />
                 {r.endorsement_status === "pending" && <span className="text-muted-foreground">The adviser verifies it from their CDEMS dashboard. You can schedule once it is verified.</span>}
                 {r.endorsement_status === "verified" && <span className="text-success">Verified{r.endorsement_reviewed_at ? ` ${fmtDateTime(r.endorsement_reviewed_at)}` : ""}{r.endorsement_note ? ` · "${r.endorsement_note}"` : ""}</span>}
-                {r.endorsement_status === "returned" && <span className="text-destructive">Returned: {r.endorsement_note}. The group must register again with a corrected endorsement.</span>}
+                {r.endorsement_status === "returned" && <span className="text-destructive">Returned: {r.endorsement_note}. Waiting for the group to upload a corrected endorsement.</span>}
               </div>
             )}
             <div className="overflow-x-auto">
@@ -137,19 +142,38 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
             )}
             {r.abstract && <p className="whitespace-pre-line rounded-md border bg-background/40 p-2 text-xs text-muted-foreground">{r.abstract}</p>}
 
+            <details className="rounded-md border bg-background/40 p-2">
+              <summary className="cursor-pointer text-xs font-medium">History and comments</summary>
+              <div className="pt-2"><RegistrationHistory registrationId={r.id} refreshKey={tick} /></div>
+            </details>
+
+            <div className="space-y-1.5">
+              <Textarea rows={2} value={comment[r.id] ?? ""} onChange={(e) => setComment((c) => ({ ...c, [r.id]: e.target.value }))}
+                aria-label={`Comment for ${r.group_label}`}
+                placeholder={r.status === "pending" ? "Comment to the group (required to ask for a new endorsement, reject, or comment)" : "Reason for moving it back to pending"} />
+              <p className="text-[11px] text-muted-foreground">The group sees your comment on its registration status page.</p>
+            </div>
+
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {r.status === "pending" && (
                 <>
                   <Button size="sm" disabled={!endorsementCleared(r)} onClick={() => onSchedule(r)}
                     title={endorsementCleared(r) ? undefined : "Waiting for the adviser to verify the endorsement"}><CalendarPlus /> Schedule defense</Button>
-                  <Button size="sm" variant="outline" disabled={busy}
-                    onClick={() => void act(() => ops.setRegistrationStatus(r.id, "rejected"), `${r.group_label}'s registration was rejected.`)}><X /> Reject</Button>
+                  {r.endorsement_status !== "none" && r.endorsement_status !== "returned" && (
+                    <Button size="sm" variant="outline" disabled={busy || (comment[r.id] ?? "").trim().length < 5}
+                      onClick={() => void act(() => ops.coordinatorRegistrationAction(r.id, "returned", comment[r.id] ?? ""), `${r.group_label} was asked for a new endorsement.`).then(() => setComment((c) => ({ ...c, [r.id]: "" })))}>
+                      <FileWarning /> Ask for new endorsement</Button>
+                  )}
+                  <Button size="sm" variant="outline" disabled={busy || (comment[r.id] ?? "").trim().length < 5}
+                    onClick={() => void act(() => ops.coordinatorRegistrationAction(r.id, "rejected", comment[r.id] ?? ""), `${r.group_label}'s registration was rejected.`).then(() => setComment((c) => ({ ...c, [r.id]: "" })))}><X /> Reject</Button>
                 </>
               )}
               {r.status !== "pending" && (
-                <Button size="sm" variant="outline" disabled={busy}
-                  onClick={() => void act(() => ops.setRegistrationStatus(r.id, "pending"), `${r.group_label} is back in Pending.`)}><RotateCcw /> Move back to pending</Button>
+                <Button size="sm" variant="outline" disabled={busy || (comment[r.id] ?? "").trim().length < 5}
+                  onClick={() => void act(() => ops.coordinatorRegistrationAction(r.id, "reopened", comment[r.id] ?? ""), `${r.group_label} is back in Pending.`).then(() => setComment((c) => ({ ...c, [r.id]: "" })))}><RotateCcw /> Move back to pending</Button>
               )}
+              <Button size="sm" variant="ghost" disabled={busy || (comment[r.id] ?? "").trim().length < 5}
+                onClick={() => void act(() => ops.coordinatorRegistrationAction(r.id, "comment", comment[r.id] ?? ""), "Comment added.").then(() => setComment((c) => ({ ...c, [r.id]: "" })))}><MessageSquare /> Add comment</Button>
               {confirmDelete === r.id ? (
                 <>
                   <span className="text-xs text-muted-foreground">Delete this submission?</span>

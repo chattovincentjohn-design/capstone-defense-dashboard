@@ -129,6 +129,11 @@ export default function RegisterPage() {
               with that email and the password you chose, and can see the whole group&apos;s defense, grades and revisions.
               If you made a mistake, contact the Coordinator instead of submitting again.
             </p>
+            <p className="text-muted-foreground">
+              Follow your registration, read comments and re-upload the endorsement if asked at{" "}
+              <Link href="/register/status" className="text-primary hover:underline">Registration Status</Link>, using {done.members[done.authorized_index]?.email} and
+              your group password.
+            </p>
             <Button variant="outline" onClick={() => { setDone(null); setF(blank()); setEndorsement(null); setAttempted(false); setConfirmPw(""); }}>
               Register another group
             </Button>
@@ -147,6 +152,7 @@ export default function RegisterPage() {
             <p className="font-semibold">Group registration is closed right now.</p>
             <p className="text-muted-foreground">Ask your Capstone Coordinator when it opens.</p>
             <Link href="/login" className="text-xs text-primary hover:underline">Faculty and students: sign in</Link>
+            <p className="text-xs"><Link href="/register/status" className="text-primary hover:underline">Already registered? Check your registration status</Link></p>
           </CardContent>
         </Card>
       </div>
@@ -169,6 +175,9 @@ export default function RegisterPage() {
                 <KeyRound /> {checking ? "Checking…" : "Continue"}
               </Button>
               {codeError && <p role="alert" className="text-xs text-destructive">{codeError}</p>}
+              <p className="text-center text-xs text-muted-foreground">
+                Already registered? <Link href="/register/status" className="text-primary hover:underline">Check your registration status</Link>
+              </p>
             </form>
           </CardContent>
         </Card>

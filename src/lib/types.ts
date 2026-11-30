@@ -240,6 +240,32 @@ export interface RegistrationInput {
   endorsement_path: string;
 }
 
+export type RegistrationAction = "submitted" | "comment" | "verified" | "returned" | "resubmitted" | "rejected" | "reopened" | "scheduled";
+
+/** One entry in a registration's history; reviewers' actions carry their comment. */
+export interface RegistrationEvent {
+  action: RegistrationAction;
+  author_role: "group" | "adviser" | "coordinator";
+  author_name: string;
+  message: string;
+  created_at: string;
+}
+
+/** What the group sees on /register/status (signed in with email + group password). */
+export interface GroupRegistrationView {
+  id: string;
+  group_label: string;
+  title: string;
+  academic_year: string;
+  adviser_name: string;
+  members: MemberInput[];
+  status: RegistrationStatus;
+  endorsement_status: EndorsementStatus;
+  endorsement_note: string;
+  created_at: string;
+  events: RegistrationEvent[];
+}
+
 /** none = registered before endorsements were required. */
 export type EndorsementStatus = "none" | "pending" | "verified" | "returned";
 

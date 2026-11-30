@@ -346,6 +346,18 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     endorsementLink: (path) => repo.endorsementLink(sb, path),
     listMyAdviseeRegistrations: () => repo.listMyAdviseeRegistrations(sb, stateRef.current.currentUserId),
     reviewEndorsement: (id, verified, note) => repo.reviewEndorsement(sb, id, verified, note),
+    listRegistrationEvents: (id) => repo.listRegistrationEvents(sb, id),
+    coordinatorRegistrationAction: (id, action, message) => repo.coordinatorRegistrationAction(sb, id, action, message),
+    groupRegistrationStatus: (email, password) => repo.groupRegistrationStatus(sb, email.trim().toLowerCase(), password),
+    async resubmitEndorsement(email, password, file, message) {
+      const problem = endorsementFileProblem(file);
+      if (problem) throw new Error(problem);
+      // Check the sign-in first so a wrong password does not leave an orphan upload.
+      const view = await repo.groupRegistrationStatus(sb, email.trim().toLowerCase(), password);
+      if (view.status !== "pending" || view.endorsement_status !== "returned") throw new Error("Your endorsement was not returned, so there is nothing to resubmit.");
+      const path = await repo.uploadEndorsement(sb, file);
+      await repo.resubmitEndorsement(sb, email.trim().toLowerCase(), password, path, message);
+    },
     facultySignupInfo: (code) => repo.facultySignupInfo(sb, code),
     async facultySignup(code, input) {
       const problems = facultySignupProblems(input, input.password);

@@ -8,6 +8,7 @@ import { useStore } from "@/lib/store";
 import type { GroupRegistration } from "@/lib/types";
 import { fmtDateTime } from "@/lib/utils";
 import { EndorsementBadge, OpenEndorsementButton } from "./endorsement-badge";
+import { RegistrationHistory } from "./registration-history";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e));
 
@@ -18,8 +19,8 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String((e as {
 export function EndorsementReviews() {
   const { ops, currentUser, state } = useStore();
   const [regs, setRegs] = React.useState<GroupRegistration[] | null>(null);
-  const [returning, setReturning] = React.useState<string | null>(null);
-  const [note, setNote] = React.useState("");
+  const [notes, setNotes] = React.useState<Record<string, string>>({});
+  const [tick, setTick] = React.useState(0);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<{ ok: boolean; text: string } | null>(null);
   const faculty = !!currentUser.id && currentUser.role !== "student";
@@ -39,8 +40,9 @@ export function EndorsementReviews() {
     try {
       await ops.reviewEndorsement(r.id, verified, text);
       setNotice({ ok: true, text: verified ? `${r.group_label}'s endorsement is verified. The Coordinator can now schedule them.` : `${r.group_label}'s endorsement was returned.` });
-      setReturning(null); setNote("");
+      setNotes((n) => ({ ...n, [r.id]: "" }));
       await reload();
+      setTick((t) => t + 1);
     } catch (e) {
       setNotice({ ok: false, text: errText(e) });
     } finally { setBusy(null); }
@@ -54,7 +56,8 @@ export function EndorsementReviews() {
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           These groups named you as their capstone adviser and uploaded an endorsement. Check that it is the one you signed.
-          The Coordinator can schedule a group only after you verify it.
+          The Coordinator can schedule a group only after you verify it. If something is wrong, write what to fix and return it:
+          the group uploads a corrected one.
         </p>
         {notice && <p role={notice.ok ? "status" : "alert"} className={notice.ok ? "text-sm text-success" : "text-sm text-destructive"}>{notice.text}</p>}
         {open.map((r) => (
@@ -68,27 +71,28 @@ export function EndorsementReviews() {
               </div>
               <EndorsementBadge status={r.endorsement_status} />
             </div>
-            {r.endorsement_status === "returned" && r.endorsement_note && <p className="text-xs text-destructive">Your reason: {r.endorsement_note}</p>}
-            {returning === r.id ? (
-              <div className="space-y-2">
-                <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} aria-label={`Reason for returning ${r.group_label}'s endorsement`}
-                  placeholder="Why is it returned? e.g. Not signed, wrong title, unreadable scan" />
-                <div className="flex gap-2">
-                  <Button size="sm" variant="destructive" disabled={busy === r.id || note.trim().length < 5} onClick={() => void review(r, false, note)}><Undo2 /> Return endorsement</Button>
-                  <Button size="sm" variant="ghost" onClick={() => { setReturning(null); setNote(""); }}>Cancel</Button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <OpenEndorsementButton reg={r} />
-                {r.endorsement_status !== "verified" && (
-                  <Button size="sm" disabled={busy === r.id} onClick={() => void review(r, true, "")}><CheckCircle2 /> Verify — I endorsed this group</Button>
-                )}
-                {r.endorsement_status !== "returned" && (
-                  <Button size="sm" variant="ghost" disabled={busy === r.id} onClick={() => { setReturning(r.id); setNote(""); }}><Undo2 /> Return</Button>
-                )}
-              </div>
+            {r.endorsement_status === "returned" && (
+              <p className="text-xs text-destructive">Returned. Waiting for the group to upload a corrected endorsement.</p>
             )}
+            <details className="rounded-md border p-2">
+              <summary className="cursor-pointer text-xs font-medium">History and comments</summary>
+              <div className="pt-2"><RegistrationHistory registrationId={r.id} refreshKey={tick} /></div>
+            </details>
+            {r.endorsement_status === "pending" && (
+              <>
+                <Textarea rows={2} value={notes[r.id] ?? ""} onChange={(e) => setNotes((n) => ({ ...n, [r.id]: e.target.value }))}
+                  aria-label={`Comment for ${r.group_label}`}
+                  placeholder="Your comment to the group (required to return; optional when verifying), e.g. Not signed, wrong title, unreadable scan" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <OpenEndorsementButton reg={r} />
+                  <Button size="sm" disabled={busy === r.id} onClick={() => void review(r, true, notes[r.id] ?? "")}><CheckCircle2 /> Verify — I endorsed this group</Button>
+                  <Button size="sm" variant="outline" disabled={busy === r.id || (notes[r.id] ?? "").trim().length < 5}
+                    title={(notes[r.id] ?? "").trim().length < 5 ? "Write a comment first" : undefined}
+                    onClick={() => void review(r, false, notes[r.id] ?? "")}><Undo2 /> Return — ask for a new one</Button>
+                </div>
+              </>
+            )}
+            {r.endorsement_status === "verified" && <div><OpenEndorsementButton reg={r} /></div>}
           </div>
         ))}
       </CardContent>

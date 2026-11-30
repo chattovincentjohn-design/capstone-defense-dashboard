@@ -371,6 +371,29 @@ export async function endorsementLink(sb: SupabaseClient, path: string): Promise
   return data.signedUrl;
 }
 
+export async function listRegistrationEvents(sb: SupabaseClient, id: string): Promise<import("../types").RegistrationEvent[]> {
+  const { data, error } = await sb.from("registration_events")
+    .select("action, author_role, author_name, message, created_at").eq("registration_id", id).order("created_at");
+  if (error) throw error;
+  return data as import("../types").RegistrationEvent[];
+}
+
+export async function coordinatorRegistrationAction(sb: SupabaseClient, id: string, action: string, message: string) {
+  const { error } = await sb.rpc("coordinator_registration_action", { p_registration: id, p_action: action, p_message: message });
+  if (error) throw error;
+}
+
+export async function groupRegistrationStatus(sb: SupabaseClient, email: string, password: string): Promise<import("../types").GroupRegistrationView> {
+  const { data, error } = await sb.rpc("group_registration_status", { p_email: email, p_password: password });
+  if (error) throw error;
+  return data as import("../types").GroupRegistrationView;
+}
+
+export async function resubmitEndorsement(sb: SupabaseClient, email: string, password: string, path: string, message: string) {
+  const { error } = await sb.rpc("resubmit_endorsement", { p_email: email, p_password: password, p_path: path, p_message: message });
+  if (error) throw error;
+}
+
 export async function reviewEndorsement(sb: SupabaseClient, id: string, verified: boolean, note: string) {
   const { error } = await sb.rpc("review_endorsement", { p_registration: id, p_verified: verified, p_note: note });
   if (error) throw error;
