@@ -42,6 +42,8 @@ export interface CapstoneProject {
   group_label: string; // UI convenience, e.g. "Group 4"
   abstract: string | null;
   manuscript_url: string | null;
+  /** Chapter number ("1".."5") → stored PDF path, from the group's latest scheduled request. */
+  manuscript_chapters?: Record<string, string> | null;
   demo_url: string | null;
   adviser_id: string | null;
   academic_year: string;
@@ -338,8 +340,10 @@ export interface DefenseRequestInput {
   preferred_at: string | null;   // ISO
   chair_id: string;
   member_ids: string[];
-  /** Storage path of the uploaded manuscript PDF ("" until uploaded). */
+  /** Storage path of Chapter 1 (kept for older screens; set from chapter_paths). */
   manuscript_path: string;
+  /** Chapter number ("1".."5") → uploaded PDF path. Required chapters depend on the stage. */
+  chapter_paths: Record<string, string>;
   abstract: string;
   note: string;
 }

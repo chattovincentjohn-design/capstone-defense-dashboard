@@ -522,7 +522,7 @@ export async function uploadManuscript(sb: SupabaseClient, projectId: string, fi
 export async function submitDefenseRequest(sb: SupabaseClient, r: import("../types").DefenseRequestInput) {
   const { error } = await sb.rpc("submit_defense_request", {
     p_project: r.project_id, p_stage: r.stage, p_preferred_at: r.preferred_at, p_chair: r.chair_id, p_members: r.member_ids,
-    p_manuscript_path: r.manuscript_path, p_abstract: r.abstract, p_note: r.note,
+    p_chapters: r.chapter_paths, p_abstract: r.abstract, p_note: r.note,
   });
   if (error) throw error;
 }

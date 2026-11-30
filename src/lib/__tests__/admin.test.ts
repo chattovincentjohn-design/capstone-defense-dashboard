@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { consolidate } from "../grading";
 import { resolveViewer } from "../permissions";
 import {
-  accountChangeProblem, endorsementCleared, endorsementFileProblem, accountDeleteProblem, defenseRequestChecklist, defenseRequestReady, manuscriptFileProblem, accountProblems, emailChangeProblem, facultySignupProblems, cleanRegistration, codeMatches, generateRegistrationCode, membersToText, registrationProblems, assignableRoles, canManageAccount, assignmentHasScores, gradeVisibleMembers, groupScoringStarted, memberProblems, parseMembers, generateTempPassword, isRubricSyncable, sessionHasScores,
+  accountChangeProblem, chapterRange, missingChapters, REQUIRED_CHAPTERS, endorsementCleared, endorsementFileProblem, accountDeleteProblem, defenseRequestChecklist, defenseRequestReady, manuscriptFileProblem, accountProblems, emailChangeProblem, facultySignupProblems, cleanRegistration, codeMatches, generateRegistrationCode, membersToText, registrationProblems, assignableRoles, canManageAccount, assignmentHasScores, gradeVisibleMembers, groupScoringStarted, memberProblems, parseMembers, generateTempPassword, isRubricSyncable, sessionHasScores,
   activeRubric, blendProblems, deleteScheduledSession, fromManilaInput, gradesCsv, rubricProblems, saveStageRubric,
   scheduleSession, toManilaInput, updateScheduledSession, validateSchedule, type ScheduleDraft,
 } from "../admin";
@@ -425,20 +425,28 @@ describe("deleting an account", () => {
 describe("defense requests", () => {
   const base = {
     project_id: "p", stage: "final" as const, preferred_at: null, chair_id: "c", member_ids: ["m1", "m2"],
-    manuscript_path: "p/ms.pdf", abstract: "x".repeat(60), note: "",
+    manuscript_path: "p/ch1.pdf", abstract: "x".repeat(60), note: "",
+    chapter_paths: { "1": "p/ch1.pdf", "2": "p/ch2.pdf", "3": "p/ch3.pdf", "4": "p/ch4.pdf", "5": "p/ch5.pdf" } as Record<string, string>,
   };
-  it("is ready only when the PDF, abstract and panel are all there", () => {
+  it("is ready only when the chapters, abstract and panel are all there", () => {
     expect(defenseRequestReady(base, "adv")).toBe(true);
-    expect(defenseRequestReady({ ...base, manuscript_path: "" }, "adv")).toBe(false);
+    expect(defenseRequestReady({ ...base, chapter_paths: { "1": "p/ch1.pdf" } }, "adv")).toBe(false);
     expect(defenseRequestReady({ ...base, abstract: "too short" }, "adv")).toBe(false);
     expect(defenseRequestReady({ ...base, chair_id: "" }, "adv")).toBe(false);
     expect(defenseRequestReady({ ...base, member_ids: ["m1"] }, "adv")).toBe(false);
     expect(defenseRequestReady({ ...base, member_ids: ["m1", "adv"] }, "adv")).toBe(false);
   });
   it("lists what is missing", () => {
-    const missing = defenseRequestChecklist({ ...base, manuscript_path: "", abstract: "" }, null).filter((c) => !c.ok).map((c) => c.label);
-    expect(missing.join(" ")).toMatch(/Manuscript/);
+    const missing = defenseRequestChecklist({ ...base, chapter_paths: { "1": "p/ch1.pdf", "3": "p/ch3.pdf" }, abstract: "" }, null).filter((c) => !c.ok).map((c) => c.label);
+    expect(missing.join(" ")).toMatch(/Chapters 1–5 .*missing: Ch\. 2, Ch\. 4, Ch\. 5/);
     expect(missing.join(" ")).toMatch(/Abstract/);
+  });
+  it("requires chapters by stage: title 1, proposal 1–3, final 1–5", () => {
+    expect(REQUIRED_CHAPTERS).toEqual({ title: [1], proposal: [1, 2, 3], final: [1, 2, 3, 4, 5] });
+    expect(missingChapters({ stage: "title", chapter_paths: { "1": "x.pdf" } })).toEqual([]);
+    expect(missingChapters({ stage: "proposal", chapter_paths: { "1": "x.pdf" } })).toEqual([2, 3]);
+    expect(chapterRange("proposal")).toBe("Chapters 1–3");
+    expect(chapterRange("title")).toBe("Chapter 1");
   });
   it("accepts only reasonable PDFs", () => {
     expect(manuscriptFileProblem({ name: "ms.pdf", type: "application/pdf", size: 1000 })).toBeNull();

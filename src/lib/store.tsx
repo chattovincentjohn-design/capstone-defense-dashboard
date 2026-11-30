@@ -8,7 +8,7 @@
  */
 import * as React from "react";
 import {
-  accountChangeProblem, accountDeleteProblem, accountProblems, ADVISER_ROLES, endorsementCleared, endorsementFileProblem, emailChangeProblem, assignableRoles, canManageAccount, cleanRegistration, codeMatches, deleteScheduledSession, facultySignupProblems, generateTempPassword, groupAccountHolder, MIN_PASSWORD, defenseRequestChecklist, isAdminRole, manuscriptFileProblem, groupScoringStarted, memberProblems, registrationProblems, saveStageRubric,
+  accountChangeProblem, accountDeleteProblem, accountProblems, ADVISER_ROLES, REQUIRED_CHAPTERS, endorsementCleared, endorsementFileProblem, emailChangeProblem, assignableRoles, canManageAccount, cleanRegistration, codeMatches, deleteScheduledSession, facultySignupProblems, generateTempPassword, groupAccountHolder, MIN_PASSWORD, defenseRequestChecklist, isAdminRole, manuscriptFileProblem, groupScoringStarted, memberProblems, registrationProblems, saveStageRubric,
   scheduleSession, updateScheduledSession, type RubricSaveReport, type ScheduleDraft,
 } from "./admin";
 import { seedBundles, seedGrading, seedRubric, USERS } from "./mock-data";
@@ -780,7 +780,8 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         }
         const missing = defenseRequestChecklist(input, b.project.adviser_id).filter((c) => !c.ok);
         if (missing.length) throw new Error(`Not ready: ${missing.map((c) => c.label).join("; ")}.`);
-        const req: DefenseRequest = { ...input, abstract: input.abstract.trim(), id: uid("req"), requested_by: s.currentUserId, status: "pending", created_at: new Date().toISOString() };
+        const chapter_paths = Object.fromEntries(REQUIRED_CHAPTERS[input.stage].map((n) => [String(n), input.chapter_paths[String(n)]]));
+        const req: DefenseRequest = { ...input, chapter_paths, manuscript_path: chapter_paths["1"], abstract: input.abstract.trim(), id: uid("req"), requested_by: s.currentUserId, status: "pending", created_at: new Date().toISOString() };
         replaceAll({ ...s, defenseRequests: [req, ...s.defenseRequests] });
       },
       async listDefenseRequests() {
@@ -802,7 +803,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const r = s.defenseRequests.find((x) => x.id === id);
         if (!r) throw new Error("Request not found.");
         const bundles = Object.fromEntries(Object.entries(s.bundles).map(([k, b]) =>
-          [k, b.project.id === r.project_id ? { ...b, project: { ...b.project, manuscript_url: `storage:${r.manuscript_path}`, abstract: r.abstract } } : b]));
+          [k, b.project.id === r.project_id ? { ...b, project: { ...b.project, manuscript_url: `storage:${r.manuscript_path}`, abstract: r.abstract, manuscript_chapters: r.chapter_paths ?? null } } : b]));
         replaceAll({ ...s, bundles, defenseRequests: s.defenseRequests.map((x) => (x.id === id ? { ...x, status: "scheduled" } : x)) });
       },
       async getGroupSignupSettings() {

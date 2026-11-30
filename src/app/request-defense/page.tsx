@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  defenseRequestChecklist, defenseRequestReady, FACULTY_ROLES, fromManilaInput, MAX_MANUSCRIPT_MB, MIN_ABSTRACT, manuscriptFileProblem,
+  CHAPTER_TITLES, chapterRange, defenseRequestChecklist, defenseRequestReady, FACULTY_ROLES, REQUIRED_CHAPTERS, fromManilaInput, MAX_MANUSCRIPT_MB, MIN_ABSTRACT, manuscriptFileProblem,
 } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import { STAGE_LABEL, type DefenseRequest, type DefenseRequestInput, type DefenseStage } from "@/lib/types";
@@ -38,8 +38,8 @@ export default function RequestDefensePage() {
   const [requests, setRequests] = React.useState<DefenseRequest[] | null>(null);
   const [f, setF] = React.useState<DefenseRequestInput | null>(null);
   const [when, setWhen] = React.useState("");
-  const [fileName, setFileName] = React.useState("");
-  const [uploading, setUploading] = React.useState(false);
+  const [fileNames, setFileNames] = React.useState<Record<string, string>>({});
+  const [uploading, setUploading] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -50,7 +50,7 @@ export default function RequestDefensePage() {
   React.useEffect(() => { if (state.hydrated) void reload(); }, [reload, state.hydrated]);
   React.useEffect(() => {
     if (project && !f) {
-      setF({ project_id: project.id, stage: nextStage, preferred_at: null, chair_id: "", member_ids: [], manuscript_path: "", abstract: project.abstract ?? "", note: "" });
+      setF({ project_id: project.id, stage: nextStage, preferred_at: null, chair_id: "", member_ids: [], manuscript_path: "", chapter_paths: {}, abstract: project.abstract ?? "", note: "" });
     }
   }, [project, f, nextStage]);
 
@@ -86,20 +86,21 @@ export default function RequestDefensePage() {
   const checklist = f ? defenseRequestChecklist(f, project.adviser_id) : [];
   const ready = !!f && defenseRequestReady(f, project.adviser_id) && !uploading;
 
-  const upload = async (file: File | undefined) => {
+  const upload = async (chapter: number, input: HTMLInputElement) => {
+    const file = input.files?.[0];
     if (!file || !f) return;
     setError(null);
     const problem = manuscriptFileProblem(file);
-    if (problem) { setError(problem); return; }
-    setUploading(true);
+    if (problem) { setError(`Chapter ${chapter}: ${problem}`); input.value = ""; return; }
+    setUploading(String(chapter));
     try {
       const path = await ops.uploadManuscript(project.id, file);
-      setF({ ...f, manuscript_path: path });
-      setFileName(file.name);
+      setF((cur) => (cur ? { ...cur, chapter_paths: { ...cur.chapter_paths, [String(chapter)]: path }, manuscript_path: chapter === 1 ? path : cur.manuscript_path } : cur));
+      setFileNames((n) => ({ ...n, [String(chapter)]: file.name }));
     } catch (e) {
-      setError(`Upload failed: ${errorText(e)}`);
+      setError(`Chapter ${chapter} upload failed: ${errorText(e)}`);
     } finally {
-      setUploading(false);
+      setUploading(null);
     }
   };
 
@@ -113,7 +114,7 @@ export default function RequestDefensePage() {
       setNotice("Request sent. The Coordinator will confirm the panel and schedule your defense; you will see it on your dashboard.");
       setF(null);
       setWhen("");
-      setFileName("");
+      setFileNames({});
       await reload();
     } catch (err) {
       setError(errorText(err));
@@ -206,16 +207,33 @@ export default function RequestDefensePage() {
           <Card>
             <CardHeader><CardTitle>3 · Required documents</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-1">
-                <Label htmlFor="rq-file">Manuscript (PDF, up to {MAX_MANUSCRIPT_MB} MB) <span className="text-destructive">*</span></Label>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Input id="rq-file" type="file" accept="application/pdf,.pdf" className="max-w-sm cursor-pointer"
-                    disabled={uploading} onChange={(e) => void upload(e.target.files?.[0])} />
-                  {uploading && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> Uploading…</span>}
-                  {!uploading && f.manuscript_path && (
-                    <span className="flex items-center gap-1 text-xs text-success"><FileText className="size-3.5" /> {fileName || "Manuscript"} uploaded</span>
-                  )}
-                </div>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Manuscript: {chapterRange(f.stage)} <span className="text-destructive">*</span></p>
+                <p className="text-[11px] text-muted-foreground">
+                  Upload each chapter as its own <b>PDF</b> file (up to {MAX_MANUSCRIPT_MB} MB each). Word, image and other files are not accepted.
+                  {f.stage === "title" ? " Title defense: Chapter 1." : f.stage === "proposal" ? " Proposal defense: Chapters 1–3." : " Final defense: Chapters 1–5."}
+                </p>
+                <ul className="space-y-2">
+                  {REQUIRED_CHAPTERS[f.stage].map((n) => {
+                    const key = String(n);
+                    const done = !!f.chapter_paths[key];
+                    return (
+                      <li key={n} className={cn("grid gap-2 rounded-md border p-2 sm:grid-cols-[13rem_1fr] sm:items-center", done ? "border-success/40" : "border-dashed")}>
+                        <Label htmlFor={`rq-ch${n}`} className="text-sm">
+                          Chapter {n} <span className="block text-[11px] font-normal text-muted-foreground">{CHAPTER_TITLES[n]}</span>
+                        </Label>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Input id={`rq-ch${n}`} type="file" accept="application/pdf,.pdf" className="max-w-xs cursor-pointer"
+                            aria-label={`Chapter ${n} PDF`} disabled={!!uploading} onChange={(e) => void upload(n, e.target)} />
+                          {uploading === key && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> Uploading…</span>}
+                          {uploading !== key && done && (
+                            <span className="flex items-center gap-1 text-xs text-success"><FileText className="size-3.5" /> {fileNames[key] ?? `Chapter ${n}`} uploaded</span>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
               <div className="space-y-1">
                 <Label htmlFor="rq-abs">Abstract <span className="text-destructive">*</span></Label>

@@ -665,10 +665,27 @@ export const MIN_ABSTRACT = 50;
 export const MAX_MANUSCRIPT_MB = 25;
 
 /** Checklist shown to the group; the request can be submitted only when every item is met. Mirrors submit_defense_request(). */
+/** Manuscript chapters each defense stage requires (one PDF per chapter). */
+export const REQUIRED_CHAPTERS: Record<DefenseStage, number[]> = { title: [1], proposal: [1, 2, 3], final: [1, 2, 3, 4, 5] };
+export const CHAPTER_TITLES: Record<number, string> = {
+  1: "Introduction",
+  2: "Review of Related Literature",
+  3: "Methodology",
+  4: "Results and Discussion",
+  5: "Summary, Conclusions and Recommendations",
+};
+export const chapterRange = (stage: DefenseStage) => {
+  const c = REQUIRED_CHAPTERS[stage];
+  return c.length === 1 ? `Chapter ${c[0]}` : `Chapters ${c[0]}–${c[c.length - 1]}`;
+};
+export const missingChapters = (r: Pick<DefenseRequestInput, "stage" | "chapter_paths">) =>
+  REQUIRED_CHAPTERS[r.stage].filter((n) => !r.chapter_paths?.[String(n)]);
+
 export function defenseRequestChecklist(r: DefenseRequestInput, adviserId: string | null) {
   const panel = [r.chair_id, ...r.member_ids].filter(Boolean);
+  const missing = missingChapters(r);
   return [
-    { label: "Manuscript (PDF) uploaded", ok: !!r.manuscript_path },
+    { label: missing.length ? `${chapterRange(r.stage)} uploaded as PDF (missing: ${missing.map((n) => `Ch. ${n}`).join(", ")})` : `${chapterRange(r.stage)} uploaded as PDF`, ok: missing.length === 0 },
     { label: `Abstract written (at least ${MIN_ABSTRACT} characters)`, ok: r.abstract.trim().length >= MIN_ABSTRACT && r.abstract.length <= 5000 },
     { label: "Defense Chair chosen", ok: !!r.chair_id },
     { label: "At least two panel members chosen", ok: r.member_ids.length >= 2 && !r.member_ids.includes(r.chair_id) },

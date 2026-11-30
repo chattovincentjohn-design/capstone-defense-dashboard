@@ -146,8 +146,14 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
                   <p className="line-clamp-3 text-xs text-muted-foreground"><b className="text-foreground">Abstract.</b> {r.abstract}</p>
                   {r.note && <p className="text-xs"><span className="text-muted-foreground">Note:</span> {r.note}</p>}
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={() => void ops.manuscriptLink(`storage:${r.manuscript_path}`)
-                      .then((u) => window.open(u, "_blank", "noopener"))}><FileText /> Open manuscript</Button>
+                    {(Object.keys(r.chapter_paths ?? {}).length ? Object.entries(r.chapter_paths).sort(([x], [y]) => Number(x) - Number(y)) : [["", r.manuscript_path]])
+                      .map(([n, path]) => (
+                        <Button key={n || "ms"} size="sm" variant="outline" onClick={() => {
+                          const tab = window.open("", "_blank");
+                          void ops.manuscriptLink(`storage:${path}`).then((u) => { if (tab) tab.location.href = u; else window.open(u, "_blank", "noopener"); })
+                            .catch(() => tab?.close());
+                        }}><FileText /> {n ? `Ch. ${n}` : "Open manuscript"}</Button>
+                      ))}
                     <Button size="sm" onClick={() => openRequest(r)}><CalendarPlus /> Schedule defense</Button>
                     {confirmReject === r.id ? (
                       <>
