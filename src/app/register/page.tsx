@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, FileCheck2, KeyRound, Loader2, Plus, Send, Trash2, Upload, X, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, FileCheck2, KeyRound, Loader2, Plus, Search, Send, Trash2, Upload, X, XCircle } from "lucide-react";
 import { BrandLogo } from "@/components/app/brand";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -160,9 +160,14 @@ export default function RegisterPage() {
               <Link href="/register/status" className="text-primary hover:underline">Registration Status</Link>, using {done.members[done.authorized_index]?.email} and
               your group password.
             </p>
-            <Button variant="outline" onClick={() => { setDone(null); setF(blank()); setEndorsement(null); setMsName(""); setAttempted(false); setConfirmPw(""); }}>
-              Register another group
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild><Link href="/register/status"><Search /> Registration status</Link></Button>
+              <Button variant="outline" onClick={() => {
+                // Close the tab when the browser allows it; otherwise go to the sign-in page.
+                window.close();
+                setTimeout(() => window.location.assign("/login"), 150);
+              }}><X /> Close</Button>
+            </div>
           </CardContent>
         </Card>
       </div>
