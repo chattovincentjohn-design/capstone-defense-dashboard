@@ -156,7 +156,23 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
                             .catch(() => tab?.close());
                         }}><FileText /> {n ? manuscriptPartLabel(n) : "Open manuscript"}</Button>
                       ))}
-                    <Button size="sm" onClick={() => openRequest(r)}><CalendarPlus /> Schedule defense</Button>
+                    {(() => {
+                      const existing = sessions.find((b) => b.project.id === r.project_id && b.session.stage === r.stage && !b.session.is_locked);
+                      if (!existing) return <Button size="sm" onClick={() => openRequest(r)}><CalendarPlus /> Schedule defense</Button>;
+                      return (
+                        <>
+                          <span className="text-xs text-warning">
+                            Already scheduled: {STAGE_LABEL[existing.session.stage]} on {fmtDateTime(existing.session.scheduled_at)}.
+                          </span>
+                          <Button size="sm" onClick={() => void ops.completeDefenseRequest(r.id)
+                            .then(() => { setNotice(`${p?.group_label ?? "The group"}'s request is linked to its scheduled defense; the uploaded manuscript and abstract are now on the defense.`); return loadRequests(); })
+                            .catch((e) => setFailure(e instanceof Error ? e.message : String(e)))}>
+                            <CalendarPlus /> Use the scheduled defense
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => open({ kind: "edit", id: existing.session.id })}>Edit that defense</Button>
+                        </>
+                      );
+                    })()}
                     {confirmReject === r.id ? (
                       <>
                         <Button size="sm" variant="destructive" onClick={() => void ops.rejectDefenseRequest(r.id)
