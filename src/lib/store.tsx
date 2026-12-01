@@ -124,7 +124,7 @@ export interface StoreOps {
   /** A registration's history with every reviewer's comment (Coordinator or its adviser). */
   listRegistrationEvents(id: string): Promise<RegistrationEvent[]>;
   /** Coordinator: ask for a new endorsement, reject, reopen or comment — always with a comment. */
-  coordinatorRegistrationAction(id: string, action: "returned" | "rejected" | "reopened" | "comment", message: string): Promise<void>;
+  coordinatorRegistrationAction(id: string, action: "returned" | "rejected" | "reopened" | "comment" | "verified", message: string): Promise<void>;
   /** Public: the group checks its registration with the authorized member's email and group password. */
   groupRegistrationStatus(email: string, password: string): Promise<GroupRegistrationView>;
   /** Public: the group uploads a corrected endorsement after it was returned. */
@@ -652,6 +652,15 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const msg = message.trim();
         if (msg.length < 5) throw new Error("Write a comment (at least 5 characters) first.");
         let next: DemoRegistration = { ...r };
+        if (action === "verified") {
+          if (me.role !== "superadmin") throw new Error("Only the Super Admin can verify an endorsement on the adviser's behalf.");
+          if (r.status !== "pending") throw new Error("Only pending registrations can be verified.");
+          if (!r.endorsement_path) throw new Error("This registration has no endorsement to verify.");
+          next = { ...next, endorsement_status: "verified", endorsement_note: msg.slice(0, 1000), endorsement_reviewed_at: new Date().toISOString(),
+            demo_events: [...(r.demo_events ?? []), { action, author_role: "superadmin", author_name: me.full_name, message: msg, created_at: new Date().toISOString() }] };
+          replaceAll({ ...s, registrations: s.registrations.map((x) => (x.id === id ? next : x)) });
+          return;
+        }
         if (action === "returned") {
           if (r.status !== "pending") throw new Error("Only pending registrations can be asked for a new endorsement.");
           next = { ...next, endorsement_status: "returned", endorsement_note: msg.slice(0, 1000), endorsement_reviewed_at: new Date().toISOString() };

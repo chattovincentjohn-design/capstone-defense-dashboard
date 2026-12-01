@@ -14,7 +14,7 @@ export const ACTION_LABEL: Record<RegistrationAction, string> = {
   reopened: "Moved back to pending",
   scheduled: "Defense scheduled",
 };
-const ROLE_LABEL = { group: "Group", adviser: "Adviser", coordinator: "Coordinator" } as const;
+const ROLE_LABEL = { group: "Group", adviser: "Adviser", coordinator: "Coordinator", superadmin: "Super Admin" } as const;
 const TONE: Partial<Record<RegistrationAction, string>> = {
   verified: "text-success", scheduled: "text-success", returned: "text-destructive", rejected: "text-destructive", resubmitted: "text-primary",
 };

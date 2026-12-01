@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { CalendarPlus, FileWarning, MessageSquare, RotateCcw, Trash2, X } from "lucide-react";
+import { CalendarPlus, FileWarning, MessageSquare, RotateCcw, ShieldCheck, Trash2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,7 +19,7 @@ const STATUS_VARIANT: Record<RegistrationStatus, "warning" | "success" | "muted"
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e));
 
 export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegistration) => void }) {
-  const { ops, users, state } = useStore();
+  const { ops, users, state, currentUser } = useStore();
   const [regs, setRegs] = React.useState<GroupRegistration[] | null>(null);
   const [filter, setFilter] = React.useState<RegistrationStatus | "all">("pending");
   const [notice, setNotice] = React.useState<{ ok: boolean; text: string } | null>(null);
@@ -153,7 +153,7 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
             <div className="space-y-1.5">
               <Textarea rows={2} value={comment[r.id] ?? ""} onChange={(e) => setComment((c) => ({ ...c, [r.id]: e.target.value }))}
                 aria-label={`Comment for ${r.group_label}`}
-                placeholder={r.status === "pending" ? "Comment to the group (required to ask for a new endorsement, reject, or comment)" : "Reason for moving it back to pending"} />
+                placeholder={r.status === "pending" ? "Comment to the group (required for every action below except Schedule)" : "Reason for moving it back to pending"} />
               <p className="text-[11px] text-muted-foreground">The group sees your comment on its registration status page.</p>
             </div>
 
@@ -162,6 +162,12 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
                 <>
                   <Button size="sm" disabled={!endorsementCleared(r)} onClick={() => onSchedule(r)}
                     title={endorsementCleared(r) ? undefined : "Waiting for the adviser to verify the endorsement"}><CalendarPlus /> Schedule defense</Button>
+                  {currentUser.role === "superadmin" && (r.endorsement_status === "pending" || r.endorsement_status === "returned") && (
+                    <Button size="sm" variant="outline" disabled={busy || (comment[r.id] ?? "").trim().length < 5}
+                      title={(comment[r.id] ?? "").trim().length < 5 ? "Write a comment first, e.g. Signed endorsement checked" : undefined}
+                      onClick={() => void act(() => ops.coordinatorRegistrationAction(r.id, "verified", comment[r.id] ?? ""), `${r.group_label}'s endorsement is verified. You can now schedule the defense.`).then(() => setComment((c) => ({ ...c, [r.id]: "" })))}>
+                      <ShieldCheck /> Verify for adviser</Button>
+                  )}
                   {r.endorsement_status !== "none" && r.endorsement_status !== "returned" && (
                     <Button size="sm" variant="outline" disabled={busy || (comment[r.id] ?? "").trim().length < 5}
                       onClick={() => void act(() => ops.coordinatorRegistrationAction(r.id, "returned", comment[r.id] ?? ""), `${r.group_label} was asked for a new endorsement.`).then(() => setComment((c) => ({ ...c, [r.id]: "" })))}>

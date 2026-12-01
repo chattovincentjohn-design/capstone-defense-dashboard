@@ -263,7 +263,7 @@ export type RegistrationAction = "submitted" | "comment" | "verified" | "returne
 /** One entry in a registration's history; reviewers' actions carry their comment. */
 export interface RegistrationEvent {
   action: RegistrationAction;
-  author_role: "group" | "adviser" | "coordinator";
+  author_role: "group" | "adviser" | "coordinator" | "superadmin";
   author_name: string;
   message: string;
   created_at: string;
