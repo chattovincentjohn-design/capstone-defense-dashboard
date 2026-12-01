@@ -5,7 +5,7 @@ import { CalendarPlus, Download, ExternalLink, FileText, Lock, Pencil, Trash2, X
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { endorsementCleared, gradesCsv, sessionHasScores, type ScheduleDraft } from "@/lib/admin";
+import { endorsementCleared, gradesCsv, manuscriptPartLabel, sortedManuscriptParts, sessionHasScores, type ScheduleDraft } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import { STAGE_LABEL, VERDICT_LABEL, type DefenseRequest, type GroupRegistration, type SessionBundle } from "@/lib/types";
 import { fmtDateTime, TIME_ZONE } from "@/lib/utils";
@@ -146,13 +146,13 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
                   <p className="line-clamp-3 text-xs text-muted-foreground"><b className="text-foreground">Abstract.</b> {r.abstract}</p>
                   {r.note && <p className="text-xs"><span className="text-muted-foreground">Note:</span> {r.note}</p>}
                   <div className="flex flex-wrap items-center gap-2">
-                    {(Object.keys(r.chapter_paths ?? {}).length ? Object.entries(r.chapter_paths).sort(([x], [y]) => Number(x) - Number(y)) : [["", r.manuscript_path]])
+                    {(Object.keys(r.chapter_paths ?? {}).length ? sortedManuscriptParts(r.chapter_paths) : [["", r.manuscript_path]])
                       .map(([n, path]) => (
                         <Button key={n || "ms"} size="sm" variant="outline" onClick={() => {
                           const tab = window.open("", "_blank");
                           void ops.manuscriptLink(`storage:${path}`).then((u) => { if (tab) tab.location.href = u; else window.open(u, "_blank", "noopener"); })
                             .catch(() => tab?.close());
-                        }}><FileText /> {n ? `Ch. ${n}` : "Open manuscript"}</Button>
+                        }}><FileText /> {n ? manuscriptPartLabel(n) : "Open manuscript"}</Button>
                       ))}
                     <Button size="sm" onClick={() => openRequest(r)}><CalendarPlus /> Schedule defense</Button>
                     {confirmReject === r.id ? (

@@ -678,14 +678,25 @@ export const chapterRange = (stage: DefenseStage) => {
   const c = REQUIRED_CHAPTERS[stage];
   return c.length === 1 ? `Chapter ${c[0]}` : `Chapters ${c[0]}–${c[c.length - 1]}`;
 };
+/** Key used when the whole manuscript (all required chapters) is one PDF. */
+export const FULL_MANUSCRIPT = "full";
 export const missingChapters = (r: Pick<DefenseRequestInput, "stage" | "chapter_paths">) =>
-  REQUIRED_CHAPTERS[r.stage].filter((n) => !r.chapter_paths?.[String(n)]);
+  r.chapter_paths?.[FULL_MANUSCRIPT] ? [] : REQUIRED_CHAPTERS[r.stage].filter((n) => !r.chapter_paths?.[String(n)]);
+/** Button/tab label for a stored manuscript part ("1".."5" or "full"). */
+export const manuscriptPartLabel = (key: string) => (key === FULL_MANUSCRIPT ? "Full manuscript" : `Ch. ${key}`);
+/** Parts in display order: the full manuscript first, then chapters 1–5. */
+export const sortedManuscriptParts = (paths: Record<string, string> | null | undefined) =>
+  Object.entries(paths ?? {}).sort(([a], [b]) => (a === FULL_MANUSCRIPT ? -1 : b === FULL_MANUSCRIPT ? 1 : Number(a) - Number(b)));
 
 export function defenseRequestChecklist(r: DefenseRequestInput, adviserId: string | null) {
   const panel = [r.chair_id, ...r.member_ids].filter(Boolean);
   const missing = missingChapters(r);
   return [
-    { label: missing.length ? `${chapterRange(r.stage)} uploaded as PDF (missing: ${missing.map((n) => `Ch. ${n}`).join(", ")})` : `${chapterRange(r.stage)} uploaded as PDF`, ok: missing.length === 0 },
+    {
+      label: r.chapter_paths?.[FULL_MANUSCRIPT] ? `Manuscript PDF (${chapterRange(r.stage)}) uploaded`
+        : missing.length ? `${chapterRange(r.stage)} uploaded as PDF (missing: ${missing.map((n) => `Ch. ${n}`).join(", ")})` : `${chapterRange(r.stage)} uploaded as PDF`,
+      ok: missing.length === 0,
+    },
     { label: `Abstract written (at least ${MIN_ABSTRACT} characters)`, ok: r.abstract.trim().length >= MIN_ABSTRACT && r.abstract.length <= 5000 },
     { label: "Defense Chair chosen", ok: !!r.chair_id },
     { label: "At least two panel members chosen", ok: r.member_ids.length >= 2 && !r.member_ids.includes(r.chair_id) },

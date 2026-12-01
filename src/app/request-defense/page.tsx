@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  CHAPTER_TITLES, chapterRange, defenseRequestChecklist, defenseRequestReady, FACULTY_ROLES, REQUIRED_CHAPTERS, fromManilaInput, MAX_MANUSCRIPT_MB, MIN_ABSTRACT, manuscriptFileProblem,
+  CHAPTER_TITLES, chapterRange, defenseRequestChecklist, FULL_MANUSCRIPT, defenseRequestReady, FACULTY_ROLES, REQUIRED_CHAPTERS, fromManilaInput, MAX_MANUSCRIPT_MB, MIN_ABSTRACT, manuscriptFileProblem,
 } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import { STAGE_LABEL, type DefenseRequest, type DefenseRequestInput, type DefenseStage } from "@/lib/types";
@@ -40,6 +40,9 @@ export default function RequestDefensePage() {
   const [when, setWhen] = React.useState("");
   const [fileNames, setFileNames] = React.useState<Record<string, string>>({});
   const [uploading, setUploading] = React.useState<string | null>(null);
+  /** "chapters": one PDF per chapter · "single": one PDF with all required chapters. */
+  const [mode, setMode] = React.useState<"chapters" | "single">("single");
+  const [confirmAll, setConfirmAll] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -83,8 +86,34 @@ export default function RequestDefensePage() {
   const faculty = users.filter((u) => FACULTY_ROLES.includes(u.role) && u.id !== project.adviser_id)
     .sort((a, b) => a.full_name.localeCompare(b.full_name));
   const name = (id: string | null) => users.find((u) => u.id === id)?.full_name ?? "—";
-  const checklist = f ? defenseRequestChecklist(f, project.adviser_id) : [];
-  const ready = !!f && defenseRequestReady(f, project.adviser_id) && !uploading;
+  const checklist = f ? [
+    ...defenseRequestChecklist(f, project.adviser_id),
+    ...(mode === "single" ? [{ label: "Confirmed the PDF has all required chapters", ok: confirmAll }] : []),
+  ] : [];
+  const ready = !!f && defenseRequestReady(f, project.adviser_id) && !uploading && (mode === "chapters" || confirmAll);
+
+  const switchMode = (m: "chapters" | "single") => {
+    if (m === mode || !f) return;
+    setMode(m); setConfirmAll(false); setFileNames({}); setError(null);
+    setF({ ...f, chapter_paths: {}, manuscript_path: "" });
+  };
+  const uploadFull = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    if (!file || !f) return;
+    setError(null);
+    const problem = manuscriptFileProblem(file);
+    if (problem) { setError(problem); input.value = ""; return; }
+    setUploading(FULL_MANUSCRIPT);
+    try {
+      const path = await ops.uploadManuscript(project.id, file);
+      setF((cur) => (cur ? { ...cur, chapter_paths: { [FULL_MANUSCRIPT]: path }, manuscript_path: path } : cur));
+      setFileNames({ [FULL_MANUSCRIPT]: file.name });
+    } catch (e) {
+      setError(`Upload failed: ${errorText(e)}`);
+    } finally {
+      setUploading(null);
+    }
+  };
 
   const upload = async (chapter: number, input: HTMLInputElement) => {
     const file = input.files?.[0];
@@ -115,6 +144,7 @@ export default function RequestDefensePage() {
       setF(null);
       setWhen("");
       setFileNames({});
+      setConfirmAll(false);
       await reload();
     } catch (err) {
       setError(errorText(err));
@@ -209,10 +239,44 @@ export default function RequestDefensePage() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <p className="text-sm font-medium">Manuscript: {chapterRange(f.stage)} <span className="text-destructive">*</span></p>
+                <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How to upload the manuscript">
+                  {([
+                    ["single", "One PDF file", `${chapterRange(f.stage)} together in a single PDF`],
+                    ["chapters", "One PDF per chapter", "A separate PDF for each chapter"],
+                  ] as const).map(([m, title, hint]) => (
+                    <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => switchMode(m)}
+                      className={cn("rounded-md border p-2.5 text-left text-sm transition-colors", mode === m ? "border-primary bg-primary/10" : "hover:bg-accent")}>
+                      <span className="font-medium">{title}</span>
+                      <span className="block text-[11px] text-muted-foreground">{hint}</span>
+                    </button>
+                  ))}
+                </div>
                 <p className="text-[11px] text-muted-foreground">
-                  Upload each chapter as its own <b>PDF</b> file (up to {MAX_MANUSCRIPT_MB} MB each). Word, image and other files are not accepted.
+                  <b>PDF only</b> (up to {MAX_MANUSCRIPT_MB} MB per file). Word, image and other files are not accepted.
                   {f.stage === "title" ? " Title defense: Chapter 1." : f.stage === "proposal" ? " Proposal defense: Chapters 1–3." : " Final defense: Chapters 1–5."}
                 </p>
+                {mode === "single" && (
+                  <div className={cn("space-y-2 rounded-md border p-2", f.chapter_paths[FULL_MANUSCRIPT] ? "border-success/40" : "border-dashed")}>
+                    <div className="grid gap-2 sm:grid-cols-[13rem_1fr] sm:items-center">
+                      <Label htmlFor="rq-full" className="text-sm">
+                        Manuscript PDF <span className="block text-[11px] font-normal text-muted-foreground">{chapterRange(f.stage)} in one file</span>
+                      </Label>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Input id="rq-full" type="file" accept="application/pdf,.pdf" className="max-w-xs cursor-pointer"
+                          aria-label="Manuscript PDF (all chapters)" disabled={!!uploading} onChange={(e) => void uploadFull(e.target)} />
+                        {uploading === FULL_MANUSCRIPT && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> Uploading…</span>}
+                        {uploading !== FULL_MANUSCRIPT && f.chapter_paths[FULL_MANUSCRIPT] && (
+                          <span className="flex items-center gap-1 text-xs text-success"><FileText className="size-3.5" /> {fileNames[FULL_MANUSCRIPT] ?? "Manuscript"} uploaded</span>
+                        )}
+                      </div>
+                    </div>
+                    <label className="flex items-start gap-2 text-xs">
+                      <Checkbox checked={confirmAll} onCheckedChange={(v) => setConfirmAll(!!v)} aria-label="Confirm the PDF contains all required chapters" />
+                      <span>I confirm this PDF contains <b>{chapterRange(f.stage)}</b> ({REQUIRED_CHAPTERS[f.stage].map((n) => CHAPTER_TITLES[n]).join("; ")}).</span>
+                    </label>
+                  </div>
+                )}
+                {mode === "chapters" && (
                 <ul className="space-y-2">
                   {REQUIRED_CHAPTERS[f.stage].map((n) => {
                     const key = String(n);
@@ -234,6 +298,7 @@ export default function RequestDefensePage() {
                     );
                   })}
                 </ul>
+                )}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="rq-abs">Abstract <span className="text-destructive">*</span></Label>

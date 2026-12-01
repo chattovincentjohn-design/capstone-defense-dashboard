@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { consolidate } from "../grading";
 import { resolveViewer } from "../permissions";
 import {
-  accountChangeProblem, commentFileProblem, chapterRange, missingChapters, REQUIRED_CHAPTERS, endorsementCleared, endorsementFileProblem, accountDeleteProblem, defenseRequestChecklist, defenseRequestReady, manuscriptFileProblem, accountProblems, emailChangeProblem, facultySignupProblems, cleanRegistration, codeMatches, generateRegistrationCode, membersToText, registrationProblems, assignableRoles, canManageAccount, assignmentHasScores, gradeVisibleMembers, groupScoringStarted, memberProblems, parseMembers, generateTempPassword, isRubricSyncable, sessionHasScores,
+  accountChangeProblem, commentFileProblem, chapterRange, manuscriptPartLabel, missingChapters, sortedManuscriptParts, REQUIRED_CHAPTERS, endorsementCleared, endorsementFileProblem, accountDeleteProblem, defenseRequestChecklist, defenseRequestReady, manuscriptFileProblem, accountProblems, emailChangeProblem, facultySignupProblems, cleanRegistration, codeMatches, generateRegistrationCode, membersToText, registrationProblems, assignableRoles, canManageAccount, assignmentHasScores, gradeVisibleMembers, groupScoringStarted, memberProblems, parseMembers, generateTempPassword, isRubricSyncable, sessionHasScores,
   activeRubric, blendProblems, deleteScheduledSession, fromManilaInput, gradesCsv, rubricProblems, saveStageRubric,
   scheduleSession, toManilaInput, updateScheduledSession, validateSchedule, type ScheduleDraft,
 } from "../admin";
@@ -447,6 +447,9 @@ describe("defense requests", () => {
     expect(missingChapters({ stage: "proposal", chapter_paths: { "1": "x.pdf" } })).toEqual([2, 3]);
     expect(chapterRange("proposal")).toBe("Chapters 1–3");
     expect(chapterRange("title")).toBe("Chapter 1");
+    expect(missingChapters({ stage: "final", chapter_paths: { full: "p/all.pdf" } })).toEqual([]);
+    expect(manuscriptPartLabel("full")).toBe("Full manuscript");
+    expect(sortedManuscriptParts({ "2": "b", full: "f", "1": "a" }).map(([k]) => k)).toEqual(["full", "1", "2"]);
   });
   it("accepts PDF and Word files as comment attachments", () => {
     expect(commentFileProblem({ name: "marked.pdf", type: "application/pdf", size: 1000 })).toBeNull();

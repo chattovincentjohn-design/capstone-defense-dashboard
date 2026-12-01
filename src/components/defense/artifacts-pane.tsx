@@ -2,7 +2,7 @@
 import * as React from "react";
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CHAPTER_TITLES } from "@/lib/admin";
+import { CHAPTER_TITLES, FULL_MANUSCRIPT, manuscriptPartLabel, sortedManuscriptParts } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import type { CapstoneProject } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
 /** Manuscript (per chapter when the group uploaded chapters) and abstract. */
 export function ArtifactsPane({ project }: { project: CapstoneProject }) {
   const { ops } = useStore();
-  const chapters = Object.entries(project.manuscript_chapters ?? {}).sort(([a], [b]) => Number(a) - Number(b));
+  const chapters = sortedManuscriptParts(project.manuscript_chapters);
   const docs: { key: string; label: string; src: string }[] = chapters.length
-    ? chapters.map(([n, path]) => ({ key: n, label: `Ch. ${n}`, src: `storage:${path}` }))
+    ? chapters.map(([n, path]) => ({ key: n, label: manuscriptPartLabel(n), src: `storage:${path}` }))
     : project.manuscript_url ? [{ key: "ms", label: "Manuscript", src: project.manuscript_url }] : [];
   const [active, setActive] = React.useState(docs[0]?.key ?? "");
   const current = docs.find((d) => d.key === active) ?? docs[0];
@@ -44,7 +44,7 @@ export function ArtifactsPane({ project }: { project: CapstoneProject }) {
       <div className="flex flex-wrap items-center gap-2">
         {link && (
           <Button asChild size="sm" variant="outline">
-            <a href={link} target="_blank" rel="noreferrer"><FileText /> Open {current && current.key !== "ms" && chapters.length ? `Chapter ${current.key}` : "Manuscript"}</a>
+            <a href={link} target="_blank" rel="noreferrer"><FileText /> Open {current && current.key !== "ms" && current.key !== FULL_MANUSCRIPT && chapters.length ? `Chapter ${current.key}` : "Manuscript"}</a>
           </Button>
         )}
       </div>
@@ -52,7 +52,7 @@ export function ArtifactsPane({ project }: { project: CapstoneProject }) {
         <p className="rounded-md border bg-background/40 p-3 text-sm"><span className="font-semibold">Abstract. </span>{project.abstract}</p>
       )}
       {link ? (
-        <iframe src={link} title={current && chapters.length ? `Chapter ${current.key} PDF` : "Manuscript PDF"} className="min-h-[520px] w-full flex-1 rounded-md border bg-white" />
+        <iframe src={link} title={current && chapters.length && current.key !== FULL_MANUSCRIPT ? `Chapter ${current.key} PDF` : "Manuscript PDF"} className="min-h-[520px] w-full flex-1 rounded-md border bg-white" />
       ) : (
         <p className="text-sm text-muted-foreground">{docs.length ? "Loading…" : "No manuscript uploaded."}</p>
       )}

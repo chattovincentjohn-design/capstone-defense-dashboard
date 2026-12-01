@@ -815,8 +815,9 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         }
         const missing = defenseRequestChecklist(input, b.project.adviser_id).filter((c) => !c.ok);
         if (missing.length) throw new Error(`Not ready: ${missing.map((c) => c.label).join("; ")}.`);
-        const chapter_paths = Object.fromEntries(REQUIRED_CHAPTERS[input.stage].map((n) => [String(n), input.chapter_paths[String(n)]]));
-        const req: DefenseRequest = { ...input, chapter_paths, manuscript_path: chapter_paths["1"], abstract: input.abstract.trim(), id: uid("req"), requested_by: s.currentUserId, status: "pending", created_at: new Date().toISOString() };
+        const chapter_paths = input.chapter_paths.full ? { full: input.chapter_paths.full }
+          : Object.fromEntries(REQUIRED_CHAPTERS[input.stage].map((n) => [String(n), input.chapter_paths[String(n)]]));
+        const req: DefenseRequest = { ...input, chapter_paths, manuscript_path: chapter_paths.full ?? chapter_paths["1"], abstract: input.abstract.trim(), id: uid("req"), requested_by: s.currentUserId, status: "pending", created_at: new Date().toISOString() };
         replaceAll({ ...s, defenseRequests: [req, ...s.defenseRequests] });
       },
       async listDefenseRequests() {
