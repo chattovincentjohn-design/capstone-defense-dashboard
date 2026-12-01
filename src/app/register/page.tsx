@@ -142,6 +142,10 @@ export default function RegisterPage() {
         <Card>
           <CardContent className="space-y-3 p-6 text-sm">
             <p className="flex items-center gap-2 text-base font-semibold text-success"><CheckCircle2 className="size-5" /> Registration received</p>
+            <div role="status" className="rounded-md border-2 border-warning bg-warning/15 p-3 text-center">
+              <p className="text-base font-bold uppercase tracking-wide text-warning">Ask your adviser to verify your defense</p>
+              <p className="mt-1 text-xs text-muted-foreground">Your capstone adviser{info?.advisers.find((x) => x.id === done.adviser_id) ? <> (<b>{info.advisers.find((x) => x.id === done.adviser_id)!.full_name}</b>)</> : null} must sign in to CDEMS and verify your endorsement before the Coordinator can schedule your defense.</p>
+            </div>
             <p><span className="text-muted-foreground">Group:</span> {done.group_label} · {done.title}</p>
             <p><span className="text-muted-foreground">Members:</span> {done.members.map((m) => m.student_name).join(", ")}</p>
             <p><span className="text-muted-foreground">Group account:</span> {done.members[done.authorized_index]?.student_name} ({done.members[done.authorized_index]?.email})</p>

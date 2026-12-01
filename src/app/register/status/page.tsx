@@ -109,7 +109,10 @@ export default function RegistrationStatusPage() {
             <CardContent className="space-y-2 text-sm">
               <p className="text-xs text-muted-foreground">Members: {view.members.map((m) => m.student_name).join(", ")}</p>
               {view.status === "pending" && view.endorsement_status === "pending" && (
-                <p>Your endorsement is with your adviser for verification. Check back later.</p>
+                <div role="status" className="rounded-md border-2 border-warning bg-warning/15 p-3 text-center">
+              <p className="text-base font-bold uppercase tracking-wide text-warning">Ask your adviser to verify your defense</p>
+              <p className="mt-1 text-xs text-muted-foreground">Your adviser{view.adviser_name ? <> (<b>{view.adviser_name}</b>)</> : null} must sign in to CDEMS and verify your endorsement before the Coordinator can schedule your defense. Check back here after they verify.</p>
+            </div>
               )}
               {view.status === "pending" && view.endorsement_status === "verified" && (
                 <p className="text-success">Your adviser verified your endorsement. The Coordinator will schedule your defense.</p>
