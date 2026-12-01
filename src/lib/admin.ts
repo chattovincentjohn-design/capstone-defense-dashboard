@@ -291,15 +291,20 @@ export function validateSchedule(draft: ScheduleDraft, state: State, users: User
     else if (dup && dup.session.verdict !== "re_defense") warn(`This project already completed its ${STAGE_LABEL[draft.stage]} (${VERDICT_LABEL[dup.session.verdict!]}).`);
   }
 
+  // Double-booking (same panelist, secretary or room within a defense slot) is blocked;
+  // only the Super Admin may override it, and then it shows as a warning.
+  const superAdmin = users.find((u) => u.id === state.currentUserId)?.role === "superadmin";
+  const conflict = (message: string) => (superAdmin ? warn(`${message} (Super Admin override)`) : err(`${message} Choose another time, room or person.`));
+
   // conflicts with other sessions
   if (draft.scheduledAt) {
     for (const b of others.filter((o) => !o.session.is_locked && overlaps(o.session.scheduled_at, draft.scheduledAt))) {
       const label = `${b.project.group_label} (${new Date(b.session.scheduled_at).toLocaleTimeString("en-PH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Manila" })})`;
       const busy = [...panel, draft.secretaryId].filter((id): id is string =>
         !!id && (b.assignments.some((a) => a.faculty_id === id) || b.session.secretary_id === id));
-      busy.forEach((id) => warn(`${name(id)} is also booked for ${label}.`));
+      busy.forEach((id) => conflict(`${name(id)} is also booked for ${label}.`));
       if (b.session.room_or_link && b.session.room_or_link.trim().toLowerCase() === draft.room.trim().toLowerCase()) {
-        warn(`Room "${draft.room}" is already booked for ${label}.`);
+        conflict(`Room "${draft.room}" is already booked for ${label}.`);
       }
     }
   }
