@@ -53,7 +53,9 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
     }
   };
 
-  const shown = (regs ?? []).filter((r) => filter === "all" || r.status === filter);
+  // First come, first served: the earliest registration is at the top.
+  const shown = (regs ?? []).filter((r) => filter === "all" || r.status === filter)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const count = (s: RegistrationStatus) => (regs ?? []).filter((r) => r.status === s).length;
   const adviserName = (r: GroupRegistration) => users.find((u) => u.id === r.adviser_id)?.full_name;
   return (

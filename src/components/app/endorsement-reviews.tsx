@@ -31,7 +31,8 @@ export function EndorsementReviews() {
   }, [ops, faculty]);
   React.useEffect(() => { void reload(); }, [reload, state.hydrated, currentUser.id]);
 
-  const open = (regs ?? []).filter((r) => r.status === "pending" && r.endorsement_status !== "none");
+  const open = (regs ?? []).filter((r) => r.status === "pending" && r.endorsement_status !== "none")
+    .sort((a, b) => a.created_at.localeCompare(b.created_at)); // earliest first
   if (!faculty || open.length === 0) return null;
   const waiting = open.filter((r) => r.endorsement_status === "pending").length;
 
