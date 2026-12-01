@@ -66,16 +66,10 @@ describe("validateSchedule", () => {
   it("blocks a second open defense for the same project and stage", () => {
     expect(errors(state(), draft({ projectId: "p-g4", stage: "final", newProject: undefined })).join()).toMatch(/already has an open/);
   });
-  it("blocks panel double-booking for the Coordinator", () => {
-    const s = { ...state(), currentUserId: "u-admin" };
-    const w = validateSchedule(draft({ scheduledAt: "2026-11-23T01:30:00.000Z" }), s, USERS, new Date("2026-11-01"));
-    expect(w.some((i) => i.level === "error" && i.message.includes("also booked"))).toBe(true);
-  });
-  it("lets the Super Admin override double-booking (warning only)", () => {
-    const s = { ...state(), currentUserId: "u-super" };
-    const w = validateSchedule(draft({ scheduledAt: "2026-11-23T01:30:00.000Z" }), s, USERS, new Date("2026-11-01"));
+  it("warns (does not block) on panel double-booking", () => {
+    const w = validateSchedule(draft({ scheduledAt: "2026-11-23T01:30:00.000Z" }), state(), USERS, new Date("2026-11-01"));
+    expect(w.some((i) => i.level === "warning" && i.message.includes("also booked"))).toBe(true);
     expect(w.some((i) => i.level === "error" && i.message.includes("also booked"))).toBe(false);
-    expect(w.some((i) => i.level === "warning" && i.message.includes("Super Admin override"))).toBe(true);
   });
   it("prevents removing a panelist who already scored", () => {
     const s = state();

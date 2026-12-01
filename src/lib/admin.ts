@@ -291,10 +291,8 @@ export function validateSchedule(draft: ScheduleDraft, state: State, users: User
     else if (dup && dup.session.verdict !== "re_defense") warn(`This project already completed its ${STAGE_LABEL[draft.stage]} (${VERDICT_LABEL[dup.session.verdict!]}).`);
   }
 
-  // Double-booking (same panelist, secretary or room within a defense slot) is blocked;
-  // only the Super Admin may override it, and then it shows as a warning.
-  const superAdmin = users.find((u) => u.id === state.currentUserId)?.role === "superadmin";
-  const conflict = (message: string) => (superAdmin ? warn(`${message} (Super Admin override)`) : err(`${message} Choose another time, room or person.`));
+  // Double-booking is only a warning: the Coordinator decides.
+  const conflict = warn;
 
   // conflicts with other sessions
   if (draft.scheduledAt) {
