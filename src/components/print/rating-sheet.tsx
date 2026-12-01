@@ -14,13 +14,14 @@ export function RatingSheet({ bundle, viewer, userById }: { bundle: SessionBundl
   const { group, individual } = splitCriteria(bundle.criteria);
   const name = (fid: string) => userById(fid)?.full_name ?? "";
   const chair = bundle.assignments.find((a) => a.panel_role === "chair");
-  // Score columns are anonymous: "Panel 1, 2, 3…"; a Coordinator on the panel is labelled as such.
+  // Score columns: panel members as "Panel 1, 2…" (a Coordinator as "Capstone Coordinator"), then the Chair last.
   const isCoordinator = (fid: string) => ["admin", "superadmin"].includes(userById(fid)?.role ?? "");
-  const panelNo = new Map(c.panel.filter((p) => !isCoordinator(p.assignment.faculty_id)).map((p, i) => [p.assignment.id, i + 1]));
-  const columnLabel = (fid: string) => {
-    const a = c.panel.find((p) => p.assignment.faculty_id === fid);
-    return isCoordinator(fid) ? "Capstone Coordinator" : `Panel ${a ? panelNo.get(a.assignment.id) : ""}`;
-  };
+  const cols = [...c.panel.filter((p) => p.assignment.panel_role !== "chair"), ...c.panel.filter((p) => p.assignment.panel_role === "chair")];
+  const panelNo = new Map(cols.filter((p) => p.assignment.panel_role !== "chair" && !isCoordinator(p.assignment.faculty_id))
+    .map((p, i) => [p.assignment.id, i + 1]));
+  const columnLabel = (p: (typeof cols)[number]) =>
+    p.assignment.panel_role === "chair" ? "Chair"
+      : isCoordinator(p.assignment.faculty_id) ? "Capstone Coordinator" : `Panel ${panelNo.get(p.assignment.id)}`;
 
   return (
     <PrintShell sessionId={session.id} draft={!session.is_locked}>
@@ -44,7 +45,7 @@ export function RatingSheet({ bundle, viewer, userById }: { bundle: SessionBundl
             <thead className="bg-neutral-100">
               <tr>
                 <th className="text-left">Criterion</th><th>Weight</th>
-                {c.panel.map((p) => <th key={p.assignment.id}>{columnLabel(p.assignment.faculty_id)}</th>)}
+                {cols.map((p) => <th key={p.assignment.id}>{columnLabel(p)}</th>)}
                 <th>Mean</th>
               </tr>
             </thead>
@@ -54,7 +55,7 @@ export function RatingSheet({ bundle, viewer, userById }: { bundle: SessionBundl
                 return (
                   <tr key={cr.id}>
                     <td>{cr.criterion_name}</td><td className="text-center">{cr.weight_percentage}%</td>
-                    {c.panel.map((p) => <td key={p.assignment.id} className="text-center">{scoreLabel(st.byAssignment[p.assignment.id], cr)}</td>)}
+                    {cols.map((p) => <td key={p.assignment.id} className="text-center">{scoreLabel(st.byAssignment[p.assignment.id], cr)}</td>)}
                     <td className="text-center font-semibold">{usesRatingScale(cr)
                       ? (() => { const xs = c.panel.map((p) => st.byAssignment[p.assignment.id]).filter((v): v is number => v !== undefined).map((v) => criterionPercent(v, 5)); return xs.length ? (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(2) : "—"; })()
                       : st.mean.toFixed(2)}</td>
@@ -63,7 +64,7 @@ export function RatingSheet({ bundle, viewer, userById }: { bundle: SessionBundl
               })}
               <tr className="font-semibold">
                 <td colSpan={2}>Weighted Group Score (%)</td>
-                {c.panel.map((p) => <td key={p.assignment.id} className="text-center">{p.group.percent.toFixed(2)}</td>)}
+                {cols.map((p) => <td key={p.assignment.id} className="text-center">{p.group.percent.toFixed(2)}</td>)}
                 <td className="text-center">{c.groupPercent.toFixed(2)}</td>
               </tr>
             </tbody>
