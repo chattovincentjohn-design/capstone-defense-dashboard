@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { consolidate } from "../grading";
 import { resolveViewer } from "../permissions";
 import {
-  accountChangeProblem, chapterRange, missingChapters, REQUIRED_CHAPTERS, endorsementCleared, endorsementFileProblem, accountDeleteProblem, defenseRequestChecklist, defenseRequestReady, manuscriptFileProblem, accountProblems, emailChangeProblem, facultySignupProblems, cleanRegistration, codeMatches, generateRegistrationCode, membersToText, registrationProblems, assignableRoles, canManageAccount, assignmentHasScores, gradeVisibleMembers, groupScoringStarted, memberProblems, parseMembers, generateTempPassword, isRubricSyncable, sessionHasScores,
+  accountChangeProblem, commentFileProblem, chapterRange, missingChapters, REQUIRED_CHAPTERS, endorsementCleared, endorsementFileProblem, accountDeleteProblem, defenseRequestChecklist, defenseRequestReady, manuscriptFileProblem, accountProblems, emailChangeProblem, facultySignupProblems, cleanRegistration, codeMatches, generateRegistrationCode, membersToText, registrationProblems, assignableRoles, canManageAccount, assignmentHasScores, gradeVisibleMembers, groupScoringStarted, memberProblems, parseMembers, generateTempPassword, isRubricSyncable, sessionHasScores,
   activeRubric, blendProblems, deleteScheduledSession, fromManilaInput, gradesCsv, rubricProblems, saveStageRubric,
   scheduleSession, toManilaInput, updateScheduledSession, validateSchedule, type ScheduleDraft,
 } from "../admin";
@@ -447,6 +447,13 @@ describe("defense requests", () => {
     expect(missingChapters({ stage: "proposal", chapter_paths: { "1": "x.pdf" } })).toEqual([2, 3]);
     expect(chapterRange("proposal")).toBe("Chapters 1–3");
     expect(chapterRange("title")).toBe("Chapter 1");
+  });
+  it("accepts PDF and Word files as comment attachments", () => {
+    expect(commentFileProblem({ name: "marked.pdf", type: "application/pdf", size: 1000 })).toBeNull();
+    expect(commentFileProblem({ name: "notes.docx", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 1000 })).toBeNull();
+    expect(commentFileProblem({ name: "old.doc", type: "application/msword", size: 1000 })).toBeNull();
+    expect(commentFileProblem({ name: "photo.jpg", type: "image/jpeg", size: 1000 })).toMatch(/PDF or Word/);
+    expect(commentFileProblem({ name: "huge.pdf", type: "application/pdf", size: 26 * 1024 * 1024 })).toMatch(/larger than 25 MB/);
   });
   it("accepts only reasonable PDFs", () => {
     expect(manuscriptFileProblem({ name: "ms.pdf", type: "application/pdf", size: 1000 })).toBeNull();

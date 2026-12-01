@@ -8,7 +8,7 @@
  */
 import * as React from "react";
 import {
-  accountChangeProblem, accountDeleteProblem, accountProblems, ADVISER_ROLES, REQUIRED_CHAPTERS, endorsementCleared, endorsementFileProblem, emailChangeProblem, assignableRoles, canManageAccount, cleanRegistration, codeMatches, deleteScheduledSession, facultySignupProblems, generateTempPassword, groupAccountHolder, MIN_PASSWORD, defenseRequestChecklist, isAdminRole, manuscriptFileProblem, groupScoringStarted, memberProblems, registrationProblems, saveStageRubric,
+  accountChangeProblem, accountDeleteProblem, accountProblems, ADVISER_ROLES, REQUIRED_CHAPTERS, commentFileProblem, endorsementCleared, endorsementFileProblem, emailChangeProblem, assignableRoles, canManageAccount, cleanRegistration, codeMatches, deleteScheduledSession, facultySignupProblems, generateTempPassword, groupAccountHolder, MIN_PASSWORD, defenseRequestChecklist, isAdminRole, manuscriptFileProblem, groupScoringStarted, memberProblems, registrationProblems, saveStageRubric,
   scheduleSession, updateScheduledSession, type RubricSaveReport, type ScheduleDraft,
 } from "./admin";
 import { seedBundles, seedGrading, seedRubric, USERS } from "./mock-data";
@@ -58,7 +58,7 @@ export interface MemberAccountResult {
   error?: string;
 }
 
-export type NewComment = Pick<PanelComment, "panel_assignment_id" | "category" | "severity" | "comment_text">;
+export type NewComment = Pick<PanelComment, "panel_assignment_id" | "category" | "severity" | "comment_text" | "attachment_path" | "attachment_name">;
 
 /** Every write the UI can make. Workspace ops report failures via `error`; admin ops throw. */
 export interface StoreOps {
@@ -70,6 +70,10 @@ export interface StoreOps {
   /** Defense Chair (or Coordinator): control the shared timer, or change its parts. */
   timerAction(sessionId: string, action: TimerAction, phases?: TimerPhase[]): Promise<void>;
   addComment(sessionId: string, c: NewComment): Promise<void>;
+  /** Panel member: upload a PDF/Word file to attach to a comment; returns its storage path. */
+  uploadCommentFile(sessionId: string, file: File): Promise<string>;
+  /** A short-lived link to a comment's attached file. */
+  commentFileLink(path: string): Promise<string>;
   deleteComment(sessionId: string, commentId: string): Promise<void>;
   resolveRevision(sessionId: string, commentId: string, resolved: boolean, note: string, reference: string): Promise<void>;
   updateMinutes(sessionId: string, fn: (m: DefenseMinutes) => DefenseMinutes): void;
@@ -367,6 +371,18 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
             resolution_reference: null, resolved_at: null, created_at: new Date().toISOString(),
           }],
         }));
+      },
+      async uploadCommentFile(sessionId, file) {
+        const problem = commentFileProblem(file);
+        if (problem) throw new Error(problem);
+        const path = `${sessionId}/${uid("f")}-${file.name}`;
+        demoFiles.set(path, URL.createObjectURL(file)); // demo: this browser tab only
+        return path;
+      },
+      async commentFileLink(path) {
+        const url = demoFiles.get(path);
+        if (!url) throw new Error("Demo mode keeps attached files only in the browser tab that uploaded them.");
+        return url;
       },
       async deleteComment(sessionId, commentId) {
         patch(sessionId, (b) => b.session.is_locked ? b : ({ ...b, comments: b.comments.filter((c) => c.id !== commentId) }));

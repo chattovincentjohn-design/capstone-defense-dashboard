@@ -71,7 +71,28 @@ export async function finalizeDefense(sb: SupabaseClient, sessionId: string, ver
   return data as DefenseSession;
 }
 
-export async function addComment(sb: SupabaseClient, c: Pick<PanelComment, "session_id" | "panel_assignment_id" | "category" | "severity" | "comment_text">) {
+const COMMENT_FILE_EXT: Record<string, string> = {
+  "application/pdf": "pdf", "application/msword": "doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+};
+
+export async function uploadCommentFile(sb: SupabaseClient, sessionId: string, file: File): Promise<string> {
+  const byName = file.name.toLowerCase().split(".").pop() ?? "";
+  const ext = COMMENT_FILE_EXT[file.type] ?? byName;
+  const type = Object.keys(COMMENT_FILE_EXT).find((t) => COMMENT_FILE_EXT[t] === ext) ?? file.type;
+  const path = `${sessionId}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await sb.storage.from("comment-files").upload(path, file, { contentType: type, upsert: false });
+  if (error) throw new Error(`Attaching the file failed: ${error.message}`);
+  return path;
+}
+
+export async function commentFileLink(sb: SupabaseClient, path: string): Promise<string> {
+  const { data, error } = await sb.storage.from("comment-files").createSignedUrl(path, 60 * 60);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
+export async function addComment(sb: SupabaseClient, c: Pick<PanelComment, "session_id" | "panel_assignment_id" | "category" | "severity" | "comment_text" | "attachment_path" | "attachment_name">) {
   const { data, error } = await sb.from("panel_comments").insert(c).select().single();
   if (error) throw error;
   return data as PanelComment;

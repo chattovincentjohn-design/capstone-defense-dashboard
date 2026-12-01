@@ -7,7 +7,7 @@
  */
 import * as React from "react";
 import {
-  activeRubric, blendFor, buildAttendance, cleanRegistration, endorsementFileProblem, facultySignupProblems, manuscriptFileProblem, groupScoringStarted, registrationProblems, isRubricSyncable, memberProblems, saveStageRubric,
+  activeRubric, blendFor, buildAttendance, cleanRegistration, commentFileProblem, endorsementFileProblem, facultySignupProblems, manuscriptFileProblem, groupScoringStarted, registrationProblems, isRubricSyncable, memberProblems, saveStageRubric,
   sessionHasScores, validateSchedule,
   type ScheduleDraft,
 } from "../admin";
@@ -208,6 +208,12 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     startDefense: (sessionId) => attempt(sessionId, () => repo.startDefense(sb, sessionId)),
     timerAction: (sessionId, action, phases) => attempt(sessionId, () => repo.timerAction(sb, sessionId, action, phases)),
     addComment: (sessionId, c) => attempt(sessionId, () => repo.addComment(sb, { ...c, session_id: sessionId })),
+    async uploadCommentFile(sessionId, file) {
+      const problem = commentFileProblem(file);
+      if (problem) throw new Error(problem);
+      return repo.uploadCommentFile(sb, sessionId, file);
+    },
+    commentFileLink: (path) => repo.commentFileLink(sb, path),
     deleteComment: (sessionId, id) => attempt(sessionId, () => repo.deleteComment(sb, id)),
     resolveRevision: (sessionId, id, resolved, note, ref) =>
       attempt(sessionId, () => repo.resolveRevision(sb, id, resolved, note, ref)),

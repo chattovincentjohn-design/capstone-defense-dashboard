@@ -695,6 +695,21 @@ export function defenseRequestChecklist(r: DefenseRequestInput, adviserId: strin
 export const defenseRequestReady = (r: DefenseRequestInput, adviserId: string | null) =>
   defenseRequestChecklist(r, adviserId).every((c) => c.ok);
 
+/** Files a panel member may attach to a comment: PDF or Word, up to 25 MB. */
+export const COMMENT_FILE_TYPES: Record<string, string> = {
+  "application/pdf": "pdf",
+  "application/msword": "doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+};
+export const MAX_COMMENT_FILE_MB = 25;
+export function commentFileProblem(file: { name: string; type: string; size: number }): string | null {
+  const ext = file.name.toLowerCase().split(".").pop() ?? "";
+  if (!COMMENT_FILE_TYPES[file.type] && !["pdf", "doc", "docx"].includes(ext)) return "Attach a PDF or Word file (.pdf, .doc, .docx).";
+  if (file.size === 0) return "The file is empty.";
+  if (file.size > MAX_COMMENT_FILE_MB * 1024 * 1024) return `The file is larger than ${MAX_COMMENT_FILE_MB} MB.`;
+  return null;
+}
+
 /** Is this file acceptable as a manuscript? Returns a problem or null. */
 export function manuscriptFileProblem(file: { name: string; type: string; size: number }): string | null {
   if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) return "The manuscript must be a PDF file.";

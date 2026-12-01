@@ -124,6 +124,9 @@ export interface PanelComment {
   category: CommentCategory;
   severity: CommentSeverity;
   comment_text: string;
+  /** Optional attached file (PDF or Word): storage path and original file name. */
+  attachment_path?: string | null;
+  attachment_name?: string | null;
   is_resolved: boolean;
   resolution_note: string | null;
   resolution_reference: string | null;

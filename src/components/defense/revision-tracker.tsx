@@ -1,4 +1,5 @@
 "use client";
+import { CommentAttachment } from "./comment-attachment";
 import * as React from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,7 @@ function RevisionItem({ c, editable, onResolve }: { c: PanelComment; editable: b
           onCheckedChange={(v) => onResolve(c.id, v === true, note, ref)} aria-label="Mark resolved" />
         <span className={c.is_resolved ? "text-muted-foreground line-through" : ""}>
           {c.comment_text} <span className="text-xs text-muted-foreground">({CATEGORY_LABEL[c.category]})</span>
+          {c.attachment_path && <> <CommentAttachment comment={c} /></>}
         </span>
       </label>
       {editable && (
