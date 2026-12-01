@@ -2,6 +2,7 @@
 import { BrandLogo } from "@/components/app/brand";
 import { InstallApp } from "@/components/app/install-app";
 import { EndorsementReviews } from "@/components/app/endorsement-reviews";
+import { DefenseCalendar, useScheduleView, ViewSwitch } from "@/components/app/defense-calendar";
 import Link from "next/link";
 import { CalendarClock, RotateCcw, Send, Settings2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,7 @@ import { fmtDateTime } from "@/lib/utils";
 
 export default function Home() {
   const { mode, state, reset, currentUser } = useStore();
+  const [view, setView] = useScheduleView("cdems-schedule-view-home");
   const sessions = state.order.map((id) => state.bundles[id]);
   const mine = sessions.filter((b) =>
     currentUser.role === "admin" || currentUser.role === "superadmin" ||
@@ -60,12 +62,14 @@ export default function Home() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4" /> Defense Schedule</CardTitle>
+          {mine.length > 0 && <ViewSwitch view={view} onChange={setView} />}
           {mode === "demo" && <Button size="sm" variant="ghost" onClick={reset}><RotateCcw /> Reset demo data</Button>}
         </CardHeader>
         <CardContent className="space-y-3">
           {!state.hydrated && <p className="text-sm text-muted-foreground">Loading…</p>}
           {state.hydrated && mine.length === 0 && <p className="text-sm text-muted-foreground">No defense sessions assigned to {currentUser.full_name}.</p>}
-          {mine.map((b) => (
+          {view === "calendar" && mine.length > 0 && <DefenseCalendar sessions={mine} />}
+          {view === "list" && mine.map((b) => (
             <Link key={b.session.id} href={`/defense/${b.session.id}`}
               className="block rounded-md border bg-background/40 p-4 text-foreground transition-colors hover:border-primary">
               <div className="flex flex-wrap items-center gap-2">

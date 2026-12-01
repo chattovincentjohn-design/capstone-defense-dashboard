@@ -5,6 +5,7 @@ import { CalendarPlus, Download, ExternalLink, FileText, Lock, Pencil, Trash2, X
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DefenseCalendar, useScheduleView, ViewSwitch } from "@/components/app/defense-calendar";
 import { endorsementCleared, gradesCsv, manuscriptPartLabel, sortedManuscriptParts, sessionHasScores, type ScheduleDraft } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import { STAGE_LABEL, VERDICT_LABEL, type DefenseRequest, type GroupRegistration, type SessionBundle } from "@/lib/types";
@@ -34,6 +35,7 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
   React.useEffect(() => { void loadRequests(); }, [loadRequests, state]);
   const pendingRequests = requests.filter((r) => r.status === "pending");
 
+  const [view, setView] = useScheduleView("cdems-schedule-view-admin");
   const sessions = state.order.map((id) => state.bundles[id]).filter(Boolean);
   const byDay = new Map<string, SessionBundle[]>();
   sessions.forEach((b) => byDay.set(dayKey(b.session.scheduled_at), [...(byDay.get(dayKey(b.session.scheduled_at)) ?? []), b]));
@@ -175,7 +177,8 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
         <p className="text-sm text-muted-foreground">
           {sessions.length} defenses · {sessions.filter((b) => !b.session.is_locked).length} open · {locked.length} locked
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <ViewSwitch view={view} onChange={setView} />
           <Button size="sm" variant="outline" onClick={exportCsv} disabled={locked.length === 0}
             title={locked.length ? "Download grades for all locked defenses" : "No locked defenses yet"}>
             <Download /> Export grades (CSV)
@@ -187,7 +190,9 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
       {failure && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{failure}</p>}
       {notice && <p role="status" className="rounded-md border border-success/40 bg-success/10 px-3 py-2 text-sm text-success">{notice}</p>}
 
-      {[...byDay].map(([day, list]) => (
+      {view === "calendar" && <Card><CardContent className="p-4"><DefenseCalendar sessions={sessions} /></CardContent></Card>}
+
+      {view === "list" && [...byDay].map(([day, list]) => (
         <Card key={day}>
           <CardHeader><CardTitle className="normal-case tracking-normal">{day}</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto p-0">
