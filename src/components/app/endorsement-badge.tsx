@@ -9,7 +9,7 @@ import type { EndorsementStatus, GroupRegistration } from "@/lib/types";
 export const ENDORSEMENT_LABEL: Record<EndorsementStatus, string> = {
   none: "No endorsement (registered earlier)",
   pending: "Endorsement: waiting for adviser",
-  verified: "Endorsement verified by adviser",
+  verified: "Endorsement verified",
   returned: "Endorsement returned by adviser",
 };
 const VARIANT: Record<EndorsementStatus, "muted" | "warning" | "success" | "destructive"> = {
