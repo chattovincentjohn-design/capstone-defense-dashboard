@@ -115,7 +115,7 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
             {r.endorsement_status !== "none" && (
               <div className="flex flex-wrap items-center gap-2 rounded-md border bg-background/40 p-2 text-xs">
                 <OpenEndorsementButton reg={r} />
-                {r.endorsement_status === "pending" && <span className="text-muted-foreground">The adviser verifies it from their CDEMS dashboard. You can schedule once it is verified.</span>}
+                {r.endorsement_status === "pending" && <span className="text-muted-foreground">The adviser verifies it from their CDEMS dashboard. You can schedule once it is verified.{currentUser.role === "superadmin" && <> As Super Admin you can also click <b className="text-foreground">Verify for adviser</b> below.</>}</span>}
                 {r.endorsement_status === "verified" && <span className="text-success">Verified{r.endorsement_reviewed_at ? ` ${fmtDateTime(r.endorsement_reviewed_at)}` : ""}{r.endorsement_note ? ` · "${r.endorsement_note}"` : ""}</span>}
                 {r.endorsement_status === "returned" && <span className="text-destructive">Returned: {r.endorsement_note}. Waiting for the group to upload a corrected endorsement.</span>}
               </div>
@@ -163,9 +163,11 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
                   <Button size="sm" disabled={!endorsementCleared(r)} onClick={() => onSchedule(r)}
                     title={endorsementCleared(r) ? undefined : "Waiting for the adviser to verify the endorsement"}><CalendarPlus /> Schedule defense</Button>
                   {currentUser.role === "superadmin" && (r.endorsement_status === "pending" || r.endorsement_status === "returned") && (
-                    <Button size="sm" variant="outline" disabled={busy || (comment[r.id] ?? "").trim().length < 5}
-                      title={(comment[r.id] ?? "").trim().length < 5 ? "Write a comment first, e.g. Signed endorsement checked" : undefined}
-                      onClick={() => void act(() => ops.coordinatorRegistrationAction(r.id, "verified", comment[r.id] ?? ""), `${r.group_label}'s endorsement is verified. You can now schedule the defense.`).then(() => setComment((c) => ({ ...c, [r.id]: "" })))}>
+                    <Button size="sm" disabled={busy}
+                      title="Verify the endorsement on the adviser's behalf (your comment, if any, is recorded)"
+                      onClick={() => void act(() => ops.coordinatorRegistrationAction(r.id, "verified",
+                        (comment[r.id] ?? "").trim().length >= 5 ? (comment[r.id] ?? "") : "Endorsement verified by the Super Admin on behalf of the adviser."),
+                        `${r.group_label}'s endorsement is verified. You can now schedule the defense.`).then(() => setComment((c) => ({ ...c, [r.id]: "" })))}>
                       <ShieldCheck /> Verify for adviser</Button>
                   )}
                   {r.endorsement_status !== "none" && r.endorsement_status !== "returned" && (
