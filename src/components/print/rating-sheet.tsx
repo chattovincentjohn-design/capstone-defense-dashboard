@@ -14,6 +14,13 @@ export function RatingSheet({ bundle, viewer, userById }: { bundle: SessionBundl
   const { group, individual } = splitCriteria(bundle.criteria);
   const name = (fid: string) => userById(fid)?.full_name ?? "";
   const chair = bundle.assignments.find((a) => a.panel_role === "chair");
+  // Score columns are anonymous: "Panel 1, 2, 3…"; a Coordinator on the panel is labelled as such.
+  const isCoordinator = (fid: string) => ["admin", "superadmin"].includes(userById(fid)?.role ?? "");
+  const panelNo = new Map(c.panel.filter((p) => !isCoordinator(p.assignment.faculty_id)).map((p, i) => [p.assignment.id, i + 1]));
+  const columnLabel = (fid: string) => {
+    const a = c.panel.find((p) => p.assignment.faculty_id === fid);
+    return isCoordinator(fid) ? "Capstone Coordinator" : `Panel ${a ? panelNo.get(a.assignment.id) : ""}`;
+  };
 
   return (
     <PrintShell sessionId={session.id} draft={!session.is_locked}>
@@ -37,7 +44,7 @@ export function RatingSheet({ bundle, viewer, userById }: { bundle: SessionBundl
             <thead className="bg-neutral-100">
               <tr>
                 <th className="text-left">Criterion</th><th>Weight</th>
-                {c.panel.map((p) => <th key={p.assignment.id}>{name(p.assignment.faculty_id).split(" ").slice(-1)}</th>)}
+                {c.panel.map((p) => <th key={p.assignment.id}>{columnLabel(p.assignment.faculty_id)}</th>)}
                 <th>Mean</th>
               </tr>
             </thead>
