@@ -388,6 +388,14 @@ export async function listMyAdviseeRegistrations(sb: SupabaseClient, userId: str
 
 const ENDORSEMENT_EXT: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 
+/** Signed-out manuscript upload from /register: manuscripts/registrations/<uuid>.pdf. */
+export async function uploadRegistrationManuscript(sb: SupabaseClient, file: File): Promise<string> {
+  const path = `registrations/${crypto.randomUUID()}.pdf`;
+  const { error } = await sb.storage.from("manuscripts").upload(path, file, { contentType: "application/pdf", upsert: false });
+  if (error) throw new Error(`Uploading the manuscript failed: ${error.message}`);
+  return `storage:${path}`;
+}
+
 /** Signed-out upload from /register: incoming/<random uuid>.<ext>. */
 export async function uploadEndorsement(sb: SupabaseClient, file: File): Promise<string> {
   const byName = file.name.toLowerCase().split(".").pop() ?? "";

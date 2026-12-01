@@ -135,7 +135,13 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
               </table>
             </div>
             {r.manuscript_url && (
-              <p className="text-xs"><a className="text-primary hover:underline" href={r.manuscript_url} target="_blank" rel="noreferrer">Manuscript ↗</a></p>
+              <p className="text-xs">
+                <button type="button" className="text-primary hover:underline" onClick={() => {
+                  const tab = window.open("", "_blank");
+                  void ops.manuscriptLink(r.manuscript_url).then((u) => { if (tab) tab.location.href = u; else window.open(u, "_blank", "noopener"); })
+                    .catch((e) => { tab?.close(); setNotice({ ok: false, text: `Could not open the manuscript: ${errorText(e)}` }); });
+                }}>{r.manuscript_url.startsWith("storage:") ? "Manuscript (uploaded PDF) ↗" : "Manuscript ↗"}</button>
+              </p>
             )}
             {r.abstract && <p className="whitespace-pre-line rounded-md border bg-background/40 p-2 text-xs text-muted-foreground">{r.abstract}</p>}
 

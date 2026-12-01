@@ -352,6 +352,11 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     },
     setRegistrationStatus: (id, status) => repo.setRegistrationStatus(sb, id, status),
     deleteRegistration: (id) => repo.deleteRegistration(sb, id),
+    async uploadRegistrationManuscript(file) {
+      const problem = manuscriptFileProblem(file);
+      if (problem) throw new Error(problem);
+      return repo.uploadRegistrationManuscript(sb, file);
+    },
     async uploadEndorsement(file) {
       const problem = endorsementFileProblem(file);
       if (problem) throw new Error(problem);

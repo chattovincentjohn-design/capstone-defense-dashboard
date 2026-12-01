@@ -111,6 +111,8 @@ export interface StoreOps {
   saveRegistrationSettings(settings: RegistrationSettings): Promise<void>;
   setRegistrationStatus(id: string, status: RegistrationStatus): Promise<void>;
   deleteRegistration(id: string): Promise<void>;
+  /** Public registration page: upload the manuscript PDF; returns "storage:registrations/…". */
+  uploadRegistrationManuscript(file: File): Promise<string>;
   /** Public registration page: upload the endorsement (PDF/JPG/PNG); returns its storage path. */
   uploadEndorsement(file: File): Promise<string>;
   /** A viewable link for a stored endorsement (Coordinator or the named adviser only). */
@@ -685,6 +687,15 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
           ...x, endorsement_path: path, endorsement_status: "pending", endorsement_note: "", endorsement_reviewed_at: null,
           demo_events: [...(x.demo_events ?? []), { action: "resubmitted", author_role: "group", author_name: who, message: message.trim().slice(0, 1000), created_at: new Date().toISOString() }],
         } : x)) });
+      },
+      async uploadRegistrationManuscript(file) {
+        const s = stateRef.current;
+        if (!s.registrationSettings.is_open || !s.registrationSettings.access_code) throw new Error("Group registration is closed.");
+        const problem = manuscriptFileProblem(file);
+        if (problem) throw new Error(problem);
+        const path = `registrations/${uid("m")}-${file.name}`;
+        demoFiles.set(path, URL.createObjectURL(file)); // demo: this browser tab only
+        return `storage:${path}`;
       },
       async uploadEndorsement(file) {
         const s = stateRef.current;

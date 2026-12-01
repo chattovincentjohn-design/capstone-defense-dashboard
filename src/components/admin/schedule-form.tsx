@@ -188,7 +188,14 @@ export function ScheduleForm({ state, users, editing, prefill, request, busy = f
             </div>
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="sf-ms">Manuscript URL (PDF)</Label>
-              <Input id="sf-ms" type="url" value={f.manuscriptUrl} onChange={(e) => set("manuscriptUrl", e.target.value)} />
+              {f.manuscriptUrl.startsWith("storage:") ? (
+                <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
+                  <span>Uploaded PDF from the group</span>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => set("manuscriptUrl", "")}>Remove</Button>
+                </div>
+              ) : (
+                <Input id="sf-ms" type="url" value={f.manuscriptUrl} onChange={(e) => set("manuscriptUrl", e.target.value)} />
+              )}
             </div>
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="sf-abs">Abstract</Label>

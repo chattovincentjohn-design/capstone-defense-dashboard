@@ -569,7 +569,8 @@ export function registrationProblems(r: RegistrationInput): string[] {
   if (r.authorized_index < 0 || r.authorized_index >= r.members.length) p.push("Choose which member will sign in for the group.");
   if (r.password.length < 8) p.push("The group account password must be at least 8 characters.");
   else if (r.password.length > 72) p.push("The group account password must be at most 72 characters.");
-  if (r.manuscript_url.trim() && !isUrl(r.manuscript_url.trim())) p.push("Manuscript link must start with https://");
+  if (r.manuscript_url.trim() && !isUrl(r.manuscript_url.trim()) && !r.manuscript_url.startsWith("storage:registrations/"))
+    p.push("Manuscript link must start with https://");
   if (r.demo_url.trim() && !isUrl(r.demo_url.trim())) p.push("Demo link must start with https://");
   if (r.members.length === 0) p.push("Add at least one member.");
   if (r.members.length > MAX_GROUP_MEMBERS) p.push(`A group can have at most ${MAX_GROUP_MEMBERS} members.`);

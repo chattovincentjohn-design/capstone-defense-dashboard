@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, FileCheck2, KeyRound, Plus, Send, Trash2, Upload, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, FileCheck2, KeyRound, Loader2, Plus, Send, Trash2, Upload, X, XCircle } from "lucide-react";
 import { BrandLogo } from "@/components/app/brand";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { endorsementFileProblem, MAX_ENDORSEMENT_MB, MAX_GROUP_MEMBERS, registrationProblems } from "@/lib/admin";
+import { endorsementFileProblem, manuscriptFileProblem, MAX_ENDORSEMENT_MB, MAX_GROUP_MEMBERS, MAX_MANUSCRIPT_MB, registrationProblems } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import type { MemberInput, RegistrationFormInfo, RegistrationInput } from "@/lib/types";
 
@@ -34,6 +34,28 @@ export default function RegisterPage() {
   const [codeError, setCodeError] = React.useState<string | null>(null);
   const [f, setF] = React.useState<RegistrationInput>(blank);
   const [endorsement, setEndorsement] = React.useState<File | null>(null);
+  const [msName, setMsName] = React.useState("");
+  const [msBusy, setMsBusy] = React.useState(false);
+  const [msError, setMsError] = React.useState<string | null>(null);
+  const msInput = React.useRef<HTMLInputElement>(null);
+  const uploadManuscript = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    setMsError(null);
+    const problem = manuscriptFileProblem(file);
+    if (problem) { setMsError(problem); return; }
+    setMsBusy(true);
+    try {
+      const url = await ops.uploadRegistrationManuscript(file);
+      setF((x) => ({ ...x, manuscript_url: url }));
+      setMsName(file.name);
+    } catch (e) {
+      setMsError(errorText(e));
+    } finally {
+      setMsBusy(false);
+    }
+  };
   const [attempted, setAttempted] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [serverError, setServerError] = React.useState<string | null>(null);
@@ -134,7 +156,7 @@ export default function RegisterPage() {
               <Link href="/register/status" className="text-primary hover:underline">Registration Status</Link>, using {done.members[done.authorized_index]?.email} and
               your group password.
             </p>
-            <Button variant="outline" onClick={() => { setDone(null); setF(blank()); setEndorsement(null); setAttempted(false); setConfirmPw(""); }}>
+            <Button variant="outline" onClick={() => { setDone(null); setF(blank()); setEndorsement(null); setMsName(""); setAttempted(false); setConfirmPw(""); }}>
               Register another group
             </Button>
           </CardContent>
@@ -214,10 +236,30 @@ export default function RegisterPage() {
                 Your adviser verifies your endorsement in CDEMS. Not in the list? Ask them to create their CDEMS account first.
               </p>
             </div>
-            <div className="space-y-1 sm:col-span-2">
-              <Label htmlFor="r-ms">Manuscript link (PDF)</Label>
-              <Input id="r-ms" type="url" value={f.manuscript_url} onChange={(e) => set("manuscript_url", e.target.value)} />
-              <p className="text-[11px] text-muted-foreground">Optional. Set sharing to &quot;Anyone at JHCSC with the link can view&quot;.</p>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="r-ms">Manuscript (PDF)</Label>
+              {f.manuscript_url.startsWith("storage:") ? (
+                <div className="flex flex-wrap items-center gap-2 rounded-md border border-success/40 p-2 text-sm">
+                  <FileCheck2 className="size-4 text-success" />
+                  <span className="min-w-0 flex-1 break-all">{msName || "Manuscript PDF"} <span className="text-xs text-success">uploaded</span></span>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => { set("manuscript_url", ""); setMsName(""); }}><X /> Remove</Button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <input ref={msInput} type="file" accept="application/pdf,.pdf" className="sr-only" aria-label="Upload manuscript PDF"
+                    onChange={(e) => void uploadManuscript(e.target)} />
+                  <Button type="button" size="sm" variant="outline" disabled={msBusy} onClick={() => msInput.current?.click()}>
+                    {msBusy ? <Loader2 className="animate-spin" /> : <Upload />} {msBusy ? "Uploading…" : "Upload PDF"}
+                  </Button>
+                  <span className="text-xs text-muted-foreground">or paste a link:</span>
+                  <Input id="r-ms" type="url" className="min-w-[220px] flex-1" value={f.manuscript_url} onChange={(e) => set("manuscript_url", e.target.value)}
+                    aria-label="Manuscript link" />
+                </div>
+              )}
+              {msError && <p role="alert" className="text-xs text-destructive">{msError}</p>}
+              <p className="text-[11px] text-muted-foreground">
+                Optional. Upload the PDF (up to {MAX_MANUSCRIPT_MB} MB), or paste a link with sharing set to &quot;Anyone at JHCSC with the link can view&quot;.
+              </p>
             </div>
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="r-abs">Abstract</Label>
