@@ -139,7 +139,7 @@ export async function saveMinutes(sb: SupabaseClient, m: DefenseMinutes): Promis
 // Bulk loads for the signed-in user (RLS decides what comes back)
 // ---------------------------------------------------------------------------
 export async function listUsers(sb: SupabaseClient) {
-  const { data, error } = await sb.from("users").select("id, full_name, email, role, department").order("full_name");
+  const { data, error } = await sb.from("users").select("id, full_name, email, role, department, show_in_lists").order("full_name");
   if (error) throw error;
   return data as import("../types").User[];
 }

@@ -83,7 +83,7 @@ export default function RequestDefensePage() {
   }
 
   const pending = requests?.find((r) => r.status === "pending");
-  const faculty = users.filter((u) => FACULTY_ROLES.includes(u.role) && u.id !== project.adviser_id)
+  const faculty = users.filter((u) => FACULTY_ROLES.includes(u.role) && u.id !== project.adviser_id && u.show_in_lists !== false)
     .sort((a, b) => a.full_name.localeCompare(b.full_name));
   const name = (id: string | null) => users.find((u) => u.id === id)?.full_name ?? "—";
   const checklist = f ? [

@@ -14,6 +14,8 @@ export interface User {
   email: string;
   role: UserRole;
   department: string | null;
+  /** false = kept off the faculty pick-lists groups see (adviser, panel, secretary). */
+  show_in_lists?: boolean;
 }
 
 /** A sign-in account as the Coordinator sees it. */
