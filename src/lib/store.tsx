@@ -58,6 +58,7 @@ export interface MemberAccountResult {
   error?: string;
 }
 
+export type NewAdviserComment = { comment_text: string; attachment_path: string | null; attachment_name: string | null };
 export type NewComment = Pick<PanelComment, "panel_assignment_id" | "category" | "severity" | "comment_text" | "attachment_path" | "attachment_name">;
 
 /** Every write the UI can make. Workspace ops report failures via `error`; admin ops throw. */
@@ -75,6 +76,9 @@ export interface StoreOps {
   /** A short-lived link to a comment's attached file. */
   commentFileLink(path: string): Promise<string>;
   deleteComment(sessionId: string, commentId: string): Promise<void>;
+  /** The group's adviser comments on the defense (optionally with a file). */
+  addAdviserComment(sessionId: string, c: NewAdviserComment): Promise<void>;
+  deleteAdviserComment(sessionId: string, commentId: string): Promise<void>;
   resolveRevision(sessionId: string, commentId: string, resolved: boolean, note: string, reference: string): Promise<void>;
   updateMinutes(sessionId: string, fn: (m: DefenseMinutes) => DefenseMinutes): void;
   schedule(draft: ScheduleDraft): Promise<string>;
@@ -383,6 +387,21 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const url = demoFiles.get(path);
         if (!url) throw new Error("Demo mode keeps attached files only in the browser tab that uploaded them.");
         return url;
+      },
+      async addAdviserComment(sessionId, c) {
+        const s = stateRef.current;
+        patch(sessionId, (b) => b.session.is_locked || b.project.adviser_id !== s.currentUserId ? b : ({
+          ...b,
+          adviser_comments: [...(b.adviser_comments ?? []), {
+            ...c, comment_text: c.comment_text.trim(), id: uid("ac"), session_id: sessionId, adviser_id: s.currentUserId, created_at: new Date().toISOString(),
+          }],
+        }));
+      },
+      async deleteAdviserComment(sessionId, commentId) {
+        const s = stateRef.current;
+        patch(sessionId, (b) => b.session.is_locked ? b : ({
+          ...b, adviser_comments: (b.adviser_comments ?? []).filter((c) => !(c.id === commentId && c.adviser_id === s.currentUserId)),
+        }));
       },
       async deleteComment(sessionId, commentId) {
         patch(sessionId, (b) => b.session.is_locked ? b : ({ ...b, comments: b.comments.filter((c) => c.id !== commentId) }));
@@ -880,6 +899,8 @@ export function useDefenseSession(sessionId: string) {
     timerAction: (action: TimerAction, phases?: TimerPhase[]) => ops.timerAction(sessionId, action, phases),
     addComment: (c: NewComment) => { void ops.addComment(sessionId, c); },
     deleteComment: (commentId: string) => { void ops.deleteComment(sessionId, commentId); },
+    addAdviserComment: (c: NewAdviserComment) => ops.addAdviserComment(sessionId, c),
+    deleteAdviserComment: (commentId: string) => { void ops.deleteAdviserComment(sessionId, commentId); },
     resolveRevision: (commentId: string, resolved: boolean, note: string, reference: string) => {
       void ops.resolveRevision(sessionId, commentId, resolved, note, reference);
     },

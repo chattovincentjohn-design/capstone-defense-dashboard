@@ -165,6 +165,17 @@ export interface DefenseMinutes {
 }
 
 /** Everything the workspace needs for one defense session. */
+/** A comment from the group's capstone adviser (optionally with a PDF/Word file). */
+export interface AdviserComment {
+  id: string;
+  session_id: string;
+  adviser_id: string | null;
+  comment_text: string;
+  attachment_path: string | null;
+  attachment_name: string | null;
+  created_at: string;
+}
+
 export interface SessionBundle {
   session: DefenseSession;
   project: CapstoneProject;
@@ -173,6 +184,8 @@ export interface SessionBundle {
   criteria: RubricCriterion[];
   scores: RubricScore[];
   comments: PanelComment[];
+  /** Comments from the capstone adviser (RLS-filtered; missing on older demo saves). */
+  adviser_comments?: AdviserComment[];
   minutes: DefenseMinutes;
   /**
    * Seats that have entered at least one score. Blind grading can hide other people's

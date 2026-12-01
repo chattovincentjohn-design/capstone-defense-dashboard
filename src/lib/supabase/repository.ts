@@ -14,7 +14,7 @@ export async function fetchSessionBundle(sb: SupabaseClient, sessionId: string):
   // numeric columns arrive as strings
   const session: DefenseSession = { ...raw, group_weight: Number(raw.group_weight), individual_weight: Number(raw.individual_weight) };
 
-  const [project, members, assignments, criteria, scores, comments, minutes, scoring] = await Promise.all([
+  const [project, members, assignments, criteria, scores, comments, minutes, scoring, adviserComments] = await Promise.all([
     sb.from("capstone_projects").select("*").eq("id", session.project_id).single<CapstoneProject>(),
     sb.from("project_members").select("*").eq("project_id", session.project_id).order("student_name"),
     sb.from("panel_assignments").select("*").eq("session_id", sessionId),
@@ -23,6 +23,7 @@ export async function fetchSessionBundle(sb: SupabaseClient, sessionId: string):
     sb.from("panel_comments").select("*").eq("session_id", sessionId).order("created_at"),
     sb.from("defense_minutes").select("*").eq("session_id", sessionId).maybeSingle<DefenseMinutes>(),
     sb.rpc("panel_scoring_status", { p_session: sessionId }),          // who has scored, not what
+    sb.from("adviser_comments").select("*").eq("session_id", sessionId).order("created_at"),  // RLS-filtered
   ]);
 
   // Manuscripts uploaded by groups are private: hand the page a short-lived link.
@@ -43,6 +44,7 @@ export async function fetchSessionBundle(sb: SupabaseClient, sessionId: string):
       .sort((a, b) => a.sort_order - b.sort_order),
     scores: (scores.data ?? []).map((s) => ({ ...s, score: Number(s.score) })) as RubricScore[],
     comments: (comments.data ?? []) as PanelComment[],
+    adviser_comments: (adviserComments.data ?? []) as import("../types").AdviserComment[],
     scored_assignment_ids: ((scoring.data ?? []) as { assignment_id: string; has_scores: boolean }[])
       .filter((r) => r.has_scores).map((r) => r.assignment_id),
     minutes: minutes.data
@@ -96,6 +98,17 @@ export async function addComment(sb: SupabaseClient, c: Pick<PanelComment, "sess
   const { data, error } = await sb.from("panel_comments").insert(c).select().single();
   if (error) throw error;
   return data as PanelComment;
+}
+
+export async function addAdviserComment(sb: SupabaseClient, sessionId: string, adviserId: string,
+  c: { comment_text: string; attachment_path: string | null; attachment_name: string | null }) {
+  const { error } = await sb.from("adviser_comments").insert({ ...c, comment_text: c.comment_text.trim(), session_id: sessionId, adviser_id: adviserId });
+  if (error) throw error;
+}
+
+export async function deleteAdviserComment(sb: SupabaseClient, id: string) {
+  const { error } = await sb.from("adviser_comments").delete().eq("id", id);
+  if (error) throw error;
 }
 
 export async function deleteComment(sb: SupabaseClient, id: string) {

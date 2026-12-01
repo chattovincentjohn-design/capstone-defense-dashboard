@@ -121,7 +121,7 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     });
 
     const channel = sb.channel("defense-live");
-    for (const table of ["panel_assignments", "panel_comments", "defense_minutes"]) {
+    for (const table of ["panel_assignments", "panel_comments", "adviser_comments", "defense_minutes"]) {
       channel.on("postgres_changes", { event: "*", schema: "public", table }, (p) => {
         const row = (p.new && Object.keys(p.new).length ? p.new : p.old) as { session_id?: string };
         const sid = row?.session_id;
@@ -215,6 +215,14 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     },
     commentFileLink: (path) => repo.commentFileLink(sb, path),
     deleteComment: (sessionId, id) => attempt(sessionId, () => repo.deleteComment(sb, id)),
+    async addAdviserComment(sessionId, c) {
+      try {
+        await repo.addAdviserComment(sb, sessionId, stateRef.current.currentUserId, c);
+      } finally {
+        await loadBundle(sessionId);
+      }
+    },
+    deleteAdviserComment: (sessionId, id) => attempt(sessionId, () => repo.deleteAdviserComment(sb, id)),
     resolveRevision: (sessionId, id, resolved, note, ref) =>
       attempt(sessionId, () => repo.resolveRevision(sb, id, resolved, note, ref)),
     updateMinutes(sessionId, fn: (m: DefenseMinutes) => DefenseMinutes) {
@@ -492,7 +500,7 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
       await loadAll();
       return results;
     },
-  }), [sb, patch, saveScore, flushScores, saveMinutesNow, attempt, loadAll, users]);
+  }), [sb, patch, saveScore, flushScores, saveMinutesNow, attempt, loadAll, loadBundle, users]);
 
   // Save pending edits if the tab is closed mid-pause.
   React.useEffect(() => {

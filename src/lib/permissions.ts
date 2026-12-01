@@ -53,6 +53,11 @@ export const canScore = (v: Viewer, b: SessionBundle) =>
 export const canStartDefense = (v: Viewer, b: SessionBundle) =>
   (v.isChair || v.isAdmin) && !b.session.is_locked && !b.session.started_at;
 
+/** Adviser comments: the adviser, Coordinator, panel and secretary; everyone on the defense once locked. */
+export const canSeeAdviserComments = (v: Viewer, b: SessionBundle) =>
+  v.isAdmin || v.isAdviser || v.isPanelist || v.isSecretary || (b.session.is_locked && canViewSession(v));
+export const canAddAdviserComment = (v: Viewer, b: SessionBundle) => v.isAdviser && !b.session.is_locked;
+
 export const canComment = (v: Viewer, b: SessionBundle) => !!v.assignment && !b.session.is_locked;
 
 export const canEditMinutes = (v: Viewer, b: SessionBundle) =>

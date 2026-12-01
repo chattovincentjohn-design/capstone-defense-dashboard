@@ -115,7 +115,9 @@ export function CommentLogger({ bundle, viewer, userById, onAdd, onDelete }: {
         </form>
       ) : (
         <p className="text-xs text-muted-foreground">
-          {bundle.session.is_locked ? "Session locked — comments are frozen." : "Only assigned panel members can log comments."}
+          {bundle.session.is_locked ? "Session locked — comments are frozen." : viewer.isAdviser
+            ? "Panel comments are logged by the panel. Add your own comments in Adviser comments below."
+            : "Only assigned panel members can log comments."}
         </p>
       )}
 

@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDefenseSession, useStore } from "@/lib/store";
 import { ArtifactsPane } from "./artifacts-pane";
 import { CommentLogger } from "./comment-logger";
+import { AdviserComments } from "./adviser-comments";
 import { DeliberationMatrix } from "./deliberation-matrix";
 import { MinutesRecorder } from "./minutes-recorder";
 import { PanelStatusList } from "./panel-status";
@@ -39,7 +40,7 @@ export function DefenseWorkspace({ sessionId }: { sessionId: string }) {
 
       <p className="px-4 pt-3 text-xs text-muted-foreground">
         Signed in as <span className="text-foreground">{currentUser.full_name}</span> ·{" "}
-        {viewer.isChair ? "Defense Chair" : viewer.isPanelist ? "Panel Member" : viewer.isSecretary ? "Defense Secretary" : viewer.isAdviser ? "Adviser (read-only)" : ROLE_LABEL[currentUser.role]}
+        {viewer.isChair ? "Defense Chair" : viewer.isPanelist ? "Panel Member" : viewer.isSecretary ? "Defense Secretary" : viewer.isAdviser ? "Capstone Adviser" : ROLE_LABEL[currentUser.role]}
       </p>
 
       <main className="grid gap-4 p-4 lg:grid-cols-2" key={currentUser.id}>
@@ -79,6 +80,7 @@ export function DefenseWorkspace({ sessionId }: { sessionId: string }) {
               </TabsContent>
               <TabsContent value="comments">
                 <CommentLogger bundle={bundle} viewer={viewer} userById={userById} onAdd={actions.addComment} onDelete={actions.deleteComment} />
+                <AdviserComments bundle={bundle} viewer={viewer} userById={userById} onAdd={actions.addAdviserComment} onDelete={actions.deleteAdviserComment} />
               </TabsContent>
               <TabsContent value="deliberation">
                 <DeliberationMatrix bundle={bundle} viewer={viewer} userById={userById} onFinalize={actions.finalize} />
