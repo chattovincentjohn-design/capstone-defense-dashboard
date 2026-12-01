@@ -112,6 +112,15 @@ export function RegistrationsManager({ onSchedule }: { onSchedule: (r: GroupRegi
                 ? <>{r.adviser_name} <Badge variant="warning" className="ml-1">No CDEMS account yet</Badge></>
                 : "—")}
             </p>
+            {r.proposed_chair_id && (
+              <p>
+                <span className="text-muted-foreground">Proposed panel: </span>
+                Chair {users.find((u) => u.id === r.proposed_chair_id)?.full_name ?? "—"}
+                {r.proposed_member_ids?.length ? <> · Members {r.proposed_member_ids.map((id) => users.find((u) => u.id === id)?.full_name ?? "—").join(", ")}</> : null}
+                {r.proposed_secretary_id && <> · Secretary {users.find((u) => u.id === r.proposed_secretary_id)?.full_name ?? "—"}</>}
+                <span className="ml-1 text-xs text-muted-foreground">(you can change it when scheduling)</span>
+              </p>
+            )}
             {r.endorsement_status !== "none" && (
               <div className="flex flex-wrap items-center gap-2 rounded-md border bg-background/40 p-2 text-xs">
                 <OpenEndorsementButton reg={r} />

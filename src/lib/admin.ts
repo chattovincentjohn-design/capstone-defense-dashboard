@@ -566,6 +566,13 @@ export function registrationProblems(r: RegistrationInput): string[] {
   if (!ACADEMIC_YEAR_RE.test(ay)) p.push("Academic year must look like 2026-2027.");
   else if (Number(ay.slice(5)) !== Number(ay.slice(0, 4)) + 1) p.push("Academic year must be two consecutive years, e.g. 2026-2027.");
   if (!r.adviser_id) p.push("Choose your capstone adviser from the list. They verify your endorsement in CDEMS.");
+  const panel = r.proposed_member_ids ?? [];
+  if (!r.proposed_chair_id) p.push("Choose your proposed Defense Chair.");
+  if (panel.length < 2) p.push("Choose at least two proposed panel members.");
+  if (r.proposed_chair_id && panel.includes(r.proposed_chair_id)) p.push("The proposed Chair cannot also be a panel member.");
+  if (r.adviser_id && (r.proposed_chair_id === r.adviser_id || panel.includes(r.adviser_id))) p.push("Your adviser cannot sit on your panel.");
+  if (!r.proposed_secretary_id) p.push("Choose your proposed Defense Secretary.");
+  else if (r.proposed_secretary_id === r.proposed_chair_id || panel.includes(r.proposed_secretary_id)) p.push("The Defense Secretary cannot sit on the panel.");
   if (r.authorized_index < 0 || r.authorized_index >= r.members.length) p.push("Choose which member will sign in for the group.");
   if (r.password.length < 8) p.push("The group account password must be at least 8 characters.");
   else if (r.password.length > 72) p.push("The group account password must be at most 72 characters.");
@@ -605,6 +612,9 @@ export function cleanRegistration(r: RegistrationInput): RegistrationInput {
     authorized_index: r.authorized_index,
     password: r.password,
     endorsement_path: r.endorsement_path,
+    proposed_chair_id: r.proposed_chair_id || null,
+    proposed_member_ids: [...new Set(r.proposed_member_ids ?? [])],
+    proposed_secretary_id: r.proposed_secretary_id || null,
   };
 }
 

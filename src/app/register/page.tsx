@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, Eye, EyeOff, FileCheck2, KeyRound, Loader2, Plus, Search, Send, Trash2, Upload, X, XCircle } from "lucide-react";
 import { BrandLogo } from "@/components/app/brand";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +24,7 @@ const blank = (): RegistrationInput => ({
   group_label: "", title: "", academic_year: currentAy(), adviser_id: null, adviser_name: "",
   members: [blankMember(), blankMember(), blankMember()], manuscript_url: "", demo_url: "", abstract: "", contact_email: "",
   authorized_index: 0, password: "", endorsement_path: "",
+  proposed_chair_id: null, proposed_member_ids: [], proposed_secretary_id: null,
 });
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e));
 
@@ -81,6 +83,8 @@ export default function RegisterPage() {
     ...f, members: rows.map((r) => r.m),
     authorized_index: rows.findIndex((r) => r.i === f.authorized_index),
   };
+  // Faculty who may sit on the panel: everyone on the adviser list except the group's own adviser.
+  const panelPool = (info?.advisers ?? []).filter((a) => a.id !== f.adviser_id);
   const problems = [
     ...registrationProblems(filled),
     ...(f.password.length >= 8 && f.password !== confirmPw ? ["The two passwords do not match."] : []),
@@ -237,13 +241,63 @@ export default function RegisterPage() {
             </div>
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="r-adviser">Capstone adviser</Label>
-              <NativeSelect id="r-adviser" value={f.adviser_id ?? ""} onChange={(e) => set("adviser_id", e.target.value || null)}>
+              <NativeSelect id="r-adviser" value={f.adviser_id ?? ""} onChange={(e) => {
+                const v = e.target.value || null;
+                setF((x) => ({ ...x, adviser_id: v, proposed_chair_id: x.proposed_chair_id === v ? null : x.proposed_chair_id,
+                  proposed_member_ids: x.proposed_member_ids.filter((id) => id !== v) }));
+              }}>
                 <option value="">— Choose your adviser —</option>
                 {info.advisers.map((a) => <option key={a.id} value={a.id}>{a.full_name}</option>)}
               </NativeSelect>
               <p className="text-[11px] text-muted-foreground">
                 Your adviser verifies your endorsement in CDEMS. Not in the list? Ask them to create their CDEMS account first.
               </p>
+            </div>
+            <div className="space-y-2 rounded-md border bg-background/40 p-3 sm:col-span-2">
+              <p className="text-sm font-medium">Proposed panel and Defense Secretary</p>
+              <p className="text-[11px] text-muted-foreground">
+                Suggest who will evaluate your defense. The Capstone Coordinator confirms or changes them when scheduling. Your adviser is not listed.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="r-chair">Defense Chair</Label>
+                  <NativeSelect id="r-chair" value={f.proposed_chair_id ?? ""} onChange={(e) => {
+                    const v = e.target.value || null;
+                    setF((x) => ({ ...x, proposed_chair_id: v, proposed_member_ids: x.proposed_member_ids.filter((id) => id !== v) }));
+                  }}>
+                    <option value="">— Choose the Chair —</option>
+                    {panelPool.map((a) => <option key={a.id} value={a.id}>{a.full_name}</option>)}
+                  </NativeSelect>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="r-sec">Defense Secretary</Label>
+                  <NativeSelect id="r-sec" value={f.proposed_secretary_id ?? ""} onChange={(e) => set("proposed_secretary_id", e.target.value || null)}>
+                    <option value="">— Choose the Secretary —</option>
+                    {(info.secretaries ?? []).filter((x) => x.id !== f.proposed_chair_id && !f.proposed_member_ids.includes(x.id))
+                      .map((a) => <option key={a.id} value={a.id}>{a.full_name}</option>)}
+                  </NativeSelect>
+                </div>
+              </div>
+              <fieldset className="space-y-1">
+                <legend className="text-xs font-medium text-muted-foreground">Panel members (choose at least two)</legend>
+                <ul className="grid gap-1.5 sm:grid-cols-2">
+                  {panelPool.filter((a) => a.id !== f.proposed_chair_id).map((a) => {
+                    const on = f.proposed_member_ids.includes(a.id);
+                    return (
+                      <li key={a.id}>
+                        <label className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${on ? "border-primary bg-primary/10" : ""}`}>
+                          <Checkbox checked={on} onCheckedChange={(v) => setF((x) => ({
+                            ...x,
+                            proposed_member_ids: v ? [...x.proposed_member_ids, a.id] : x.proposed_member_ids.filter((id) => id !== a.id),
+                            proposed_secretary_id: v && x.proposed_secretary_id === a.id ? null : x.proposed_secretary_id,
+                          }))} />
+                          {a.full_name}
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </fieldset>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="r-ms">Manuscript (PDF)</Label>

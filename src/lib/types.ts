@@ -256,6 +256,10 @@ export interface RegistrationInput {
   password: string;
   /** Storage path of the uploaded endorsement (digital or scanned copy). */
   endorsement_path: string;
+  /** Proposed panel and secretary; the Coordinator confirms or changes them when scheduling. */
+  proposed_chair_id: string | null;
+  proposed_member_ids: string[];
+  proposed_secretary_id: string | null;
 }
 
 export type RegistrationAction = "submitted" | "comment" | "verified" | "returned" | "resubmitted" | "rejected" | "reopened" | "scheduled";
@@ -307,6 +311,8 @@ export interface RegistrationFormInfo {
   open: boolean;
   valid: boolean;
   advisers: { id: string; full_name: string }[];
+  /** Secretaries (and Coordinators) the group may propose as Defense Secretary. */
+  secretaries?: { id: string; full_name: string }[];
 }
 
 /** Outcome of creating a group's account from its registration. */

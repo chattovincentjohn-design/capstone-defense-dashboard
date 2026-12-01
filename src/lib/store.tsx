@@ -616,7 +616,9 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const valid = open && codeMatches(code, s.registrationSettings.access_code);
         const advisers = valid ? s.accounts.filter((a) => a.is_active && ADVISER_ROLES.includes(a.role))
           .map((a) => ({ id: a.id, full_name: a.full_name })).sort((a, b) => a.full_name.localeCompare(b.full_name)) : [];
-        return { open, valid, advisers };
+        const secretaries = valid ? s.accounts.filter((a) => a.is_active && ["secretary", "admin", "superadmin"].includes(a.role))
+          .map((a) => ({ id: a.id, full_name: a.full_name })).sort((a, b) => a.full_name.localeCompare(b.full_name)) : [];
+        return { open, valid, advisers, secretaries };
       },
       async submitRegistration(code, input) {
         const s = stateRef.current;

@@ -376,7 +376,7 @@ export async function listRegistrations(sb: SupabaseClient): Promise<Reg[]> {
   return (data as unknown as Reg[]).map((r) => ({ ...r, endorsement_path: r.endorsement_path ?? "" }));
 }
 
-const REG_COLUMNS = "id, group_label, title, academic_year, adviser_id, adviser_name, members, manuscript_url, demo_url, abstract, contact_email, status, created_at, authorized_index, endorsement_path, endorsement_status, endorsement_note, endorsement_reviewed_at";
+const REG_COLUMNS = "id, group_label, title, academic_year, adviser_id, adviser_name, members, manuscript_url, demo_url, abstract, contact_email, status, created_at, authorized_index, endorsement_path, endorsement_status, endorsement_note, endorsement_reviewed_at, proposed_chair_id, proposed_member_ids, proposed_secretary_id";
 
 /** Registrations that name this adviser (RLS: group_registrations_adviser_read). */
 export async function listMyAdviseeRegistrations(sb: SupabaseClient, userId: string): Promise<Reg[]> {

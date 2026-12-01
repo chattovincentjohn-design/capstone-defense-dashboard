@@ -314,6 +314,7 @@ describe("group self-registration", () => {
     group_label: "Group 9", title: "Barangay Health Records System", academic_year: "2026-2027",
     adviser_id: "u-reyes", adviser_name: "", manuscript_url: "https://drive.google.com/x", demo_url: "", abstract: "",
     contact_email: "", authorized_index: 0, password: "groupsecret", endorsement_path: "incoming/x.pdf",
+    proposed_chair_id: "u-ramos" as string | null, proposed_member_ids: ["u-diaz", "u-gomez"], proposed_secretary_id: "u-sec" as string | null,
     members: [
       { student_name: "Ana Cruz", student_number: "2022-00811", email: "acruz@jhcsc.edu.ph" },
       { student_name: "Ben Ramos", student_number: "2022-00812", email: "bramos@jhcsc.edu.ph" },
@@ -341,6 +342,13 @@ describe("group self-registration", () => {
   });
   it("requires a listed adviser (they verify the endorsement)", () => {
     expect(registrationProblems({ ...good, adviser_id: null, adviser_name: "Dr. New Adviser" }).join(" ")).toMatch(/adviser from the list/);
+  });
+  it("requires a proposed panel and secretary, keeping the adviser off the panel", () => {
+    expect(registrationProblems({ ...good, proposed_chair_id: null }).join(" ")).toMatch(/proposed Defense Chair/);
+    expect(registrationProblems({ ...good, proposed_member_ids: ["u-diaz"] }).join(" ")).toMatch(/at least two/);
+    expect(registrationProblems({ ...good, proposed_member_ids: ["u-diaz", "u-reyes"] }).join(" ")).toMatch(/adviser cannot sit/);
+    expect(registrationProblems({ ...good, proposed_secretary_id: null }).join(" ")).toMatch(/Defense Secretary/);
+    expect(registrationProblems({ ...good, proposed_secretary_id: "u-diaz" }).join(" ")).toMatch(/cannot sit on the panel/);
   });
   it("checks the endorsement file", () => {
     expect(endorsementFileProblem(null)).toMatch(/Upload/);
