@@ -3,6 +3,7 @@ import { BrandLogo } from "@/components/app/brand";
 import { InstallApp } from "@/components/app/install-app";
 import { EndorsementReviews } from "@/components/app/endorsement-reviews";
 import { DefenseCalendar, useScheduleView, ViewSwitch } from "@/components/app/defense-calendar";
+import { WhenWhere } from "@/components/app/when-where";
 import Link from "next/link";
 import { CalendarClock, RotateCcw, Send, Settings2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -79,7 +80,7 @@ export default function Home() {
                   ? <Badge variant="success" className="ml-auto">{VERDICT_LABEL[b.session.verdict]}</Badge>
                   : <Badge variant="warning" className="ml-auto">In progress · {b.assignments.filter((a) => a.has_submitted).length}/{b.assignments.length} submitted</Badge>}
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">{fmtDateTime(b.session.scheduled_at)} · {b.session.room_or_link}</p>
+              <WhenWhere iso={b.session.scheduled_at} room={b.session.room_or_link} className="mt-2.5 rounded-md border border-primary/30 bg-primary/5 px-3 py-2" />
             </Link>
           ))}
         </CardContent>

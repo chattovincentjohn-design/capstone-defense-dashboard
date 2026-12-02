@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Lock, Menu } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { WhenWhere } from "@/components/app/when-where";
 import { DefenseTimer } from "./defense-timer";
 import { panelState } from "./panel-status";
 import { RoleSwitcher } from "./role-switcher";
@@ -31,6 +32,9 @@ export function WorkspaceHeader({ bundle, order, userById, canControlTimer = fal
         </h1>
         <RoleSwitcher />
       </div>
+
+      <WhenWhere iso={session.scheduled_at} room={session.room_or_link}
+        className="justify-center border-b bg-primary/5 px-4 py-2" />
 
       <div className="grid gap-3 px-4 py-3 lg:grid-cols-[1fr_auto_1fr] lg:items-center">
         <div className="space-y-1 text-sm">
@@ -69,7 +73,6 @@ export function WorkspaceHeader({ bundle, order, userById, canControlTimer = fal
         </div>
 
         <div className="flex items-center justify-end gap-2">
-          <span className="hidden text-xs text-muted-foreground xl:inline">{fmtDateTime(session.scheduled_at)} · {session.room_or_link}</span>
           <Button asChild variant="outline" size="sm"><Link href={`/defense/${prev}`}><ChevronLeft /> Prev</Link></Button>
           <Button asChild variant="outline" size="sm"><Link href={`/defense/${next}`}>Next <ChevronRight /></Link></Button>
         </div>
