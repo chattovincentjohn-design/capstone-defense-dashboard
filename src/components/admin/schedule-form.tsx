@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { AlertTriangle, CalendarPlus, Save, X, XCircle } from "lucide-react";
+import { AlertTriangle, CalendarPlus, Save, Sparkles, X, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  ADVISER_ROLES, assignmentHasScores, FACULTY_ROLES, fromManilaInput, membersToText, sessionHasScores, listProjects, parseMembers, toManilaInput, validateSchedule, type ScheduleDraft,
+  ADVISER_ROLES, assignmentHasScores, FACULTY_ROLES, suggestFreeSlots, fromManilaInput, membersToText, sessionHasScores, listProjects, parseMembers, toManilaInput, validateSchedule, type ScheduleDraft,
 } from "@/lib/admin";
 import type { State } from "@/lib/store";
 import { ROLE_LABEL, STAGE_LABEL, type DefenseRequest, type DefenseStage, type GroupRegistration, type SessionBundle, type User } from "@/lib/types";
@@ -86,6 +86,7 @@ export function ScheduleForm({ state, users, editing, prefill, request, busy = f
   const [f, setF] = React.useState<FormState>(() => initialForm(editing, projects, prefill, request));
   const [attempted, setAttempted] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [slots, setSlots] = React.useState<string[] | null>(null);
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((x) => ({ ...x, [k]: v }));
 
   const faculty = users.filter((u) => FACULTY_ROLES.includes(u.role));
@@ -221,6 +222,25 @@ export function ScheduleForm({ state, users, editing, prefill, request, busy = f
           <div className="space-y-1">
             <Label htmlFor="sf-when">Date & time (PHT)</Label>
             <Input id="sf-when" type="datetime-local" value={f.when} onChange={(e) => set("when", e.target.value)} className="[color-scheme:dark]" />
+            <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setSlots(
+              suggestFreeSlots({ sessionId: editing?.session.id, chairId: f.chairId, memberIds: f.memberIds, secretaryId: f.secretaryId || null, room: f.room }, state))}>
+              <Sparkles /> Suggest free times
+            </Button>
+            {slots && (
+              <div className="space-y-1">
+                <p className="text-[11px] text-muted-foreground">
+                  {slots.length ? "No conflict for the chosen panel, secretary and room (weekdays, 8 AM–3 PM). Click one:" : "No free time found in the next 30 days. Try another panel or room."}
+                </p>
+                <div className="flex flex-wrap gap-1">
+                  {slots.map((t) => (
+                    <button key={t} type="button" onClick={() => { set("when", toManilaInput(t)); setSlots(null); }}
+                      className="rounded-md border px-2 py-1 text-xs hover:border-primary hover:bg-primary/10">
+                      {new Date(t).toLocaleString("en-PH", { timeZone: "Asia/Manila", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           <div className="space-y-1">
             <Label htmlFor="sf-room">Room or meeting link</Label>

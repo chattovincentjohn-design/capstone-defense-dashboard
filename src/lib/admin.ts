@@ -239,6 +239,43 @@ export function parseMembers(text: string) {
 
 const overlaps = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) < DEFENSE_SLOT_MINUTES * 60_000;
 
+/**
+ * The next free start times (campus time) for a defense: weekdays, 8:00 AM to 3:00 PM on the half hour,
+ * where none of the chosen people (Chair, members, secretary) and not the room has another open defense
+ * within a defense slot. Returns ISO times; the session being edited is ignored.
+ */
+export function suggestFreeSlots(
+  draft: Pick<ScheduleDraft, "sessionId" | "chairId" | "memberIds" | "secretaryId" | "room">,
+  state: State,
+  opts: { from?: Date; count?: number; days?: number } = {},
+): string[] {
+  const count = opts.count ?? 6;
+  const people = [draft.chairId, ...draft.memberIds, draft.secretaryId].filter((x): x is string => !!x);
+  const room = draft.room.trim().toLowerCase();
+  const busy = Object.values(state.bundles).filter((b) => !b.session.is_locked && b.session.id !== draft.sessionId)
+    .filter((b) => (room && (b.session.room_or_link ?? "").trim().toLowerCase() === room)
+      || people.some((id) => b.session.secretary_id === id || b.assignments.some((a) => a.faculty_id === id)))
+    .map((b) => new Date(b.session.scheduled_at).getTime());
+  const from = opts.from ?? new Date();
+  // Start from tomorrow (campus date), 00:00 PHT expressed in UTC.
+  const manilaNow = new Date(from.getTime() + 8 * 3600_000);
+  const startDay = Date.UTC(manilaNow.getUTCFullYear(), manilaNow.getUTCMonth(), manilaNow.getUTCDate() + 1) - 8 * 3600_000;
+  const out: string[] = [];
+  for (let d = 0; d < (opts.days ?? 30) && out.length < count; d++) {
+    const day = startDay + d * 86_400_000;
+    const weekday = new Date(day + 8 * 3600_000).getUTCDay();
+    if (weekday === 0 || weekday === 6) continue;
+    for (let m = 8 * 60; m <= 15 * 60 && out.length < count; m += 30) {
+      const t = day + m * 60_000;
+      if (busy.every((b) => Math.abs(b - t) >= DEFENSE_SLOT_MINUTES * 60_000)) {
+        out.push(new Date(t).toISOString());
+        m += DEFENSE_SLOT_MINUTES - 30; // offer distinct slots, one defense length apart
+      }
+    }
+  }
+  return out;
+}
+
 export function validateSchedule(draft: ScheduleDraft, state: State, users: User[], now = new Date()): Issue[] {
   const issues: Issue[] = [];
   const err = (message: string) => issues.push({ level: "error", message });

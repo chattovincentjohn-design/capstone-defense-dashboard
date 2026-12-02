@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { consolidate } from "../grading";
 import { resolveViewer } from "../permissions";
 import {
-  accountChangeProblem, commentFileProblem, chapterRange, manuscriptPartLabel, missingChapters, sortedManuscriptParts, REQUIRED_CHAPTERS, endorsementCleared, endorsementFileProblem, accountDeleteProblem, defenseRequestChecklist, defenseRequestReady, manuscriptFileProblem, accountProblems, emailChangeProblem, facultySignupProblems, cleanRegistration, codeMatches, generateRegistrationCode, membersToText, registrationProblems, assignableRoles, canManageAccount, assignmentHasScores, gradeVisibleMembers, groupScoringStarted, memberProblems, parseMembers, generateTempPassword, isRubricSyncable, sessionHasScores,
+  accountChangeProblem, commentFileProblem, suggestFreeSlots, chapterRange, manuscriptPartLabel, missingChapters, sortedManuscriptParts, REQUIRED_CHAPTERS, endorsementCleared, endorsementFileProblem, accountDeleteProblem, defenseRequestChecklist, defenseRequestReady, manuscriptFileProblem, accountProblems, emailChangeProblem, facultySignupProblems, cleanRegistration, codeMatches, generateRegistrationCode, membersToText, registrationProblems, assignableRoles, canManageAccount, assignmentHasScores, gradeVisibleMembers, groupScoringStarted, memberProblems, parseMembers, generateTempPassword, isRubricSyncable, sessionHasScores,
   activeRubric, blendProblems, deleteScheduledSession, fromManilaInput, gradesCsv, rubricProblems, saveStageRubric,
   scheduleSession, toManilaInput, updateScheduledSession, validateSchedule, type ScheduleDraft,
 } from "../admin";
@@ -70,6 +70,17 @@ describe("validateSchedule", () => {
     const w = validateSchedule(draft({ scheduledAt: "2026-11-23T01:30:00.000Z" }), state(), USERS, new Date("2026-11-01"));
     expect(w.some((i) => i.level === "warning" && i.message.includes("also booked"))).toBe(true);
     expect(w.some((i) => i.level === "error" && i.message.includes("also booked"))).toBe(false);
+  });
+  it("suggests free weekday times that avoid the panel's other defenses", () => {
+    const s = state(); // Ramos/Diaz/Gomez booked Mon Nov 23 09:00 and 13:30 PHT
+    const slots = suggestFreeSlots({ chairId: "u-ramos", memberIds: ["u-diaz"], secretaryId: "u-sec", room: "" }, s,
+      { from: new Date("2026-11-22T04:00:00Z"), count: 20 });
+    const firstDay = slots.filter((t) => t.startsWith("2026-11-23"));
+    // 08:00 PHT (00:00Z) is within 2 h of 09:00; 11:00 (03:00Z) is free; 13:30 (05:30Z) is taken
+    expect(firstDay).toContain("2026-11-23T03:00:00.000Z");
+    expect(firstDay).not.toContain("2026-11-23T00:00:00.000Z");
+    expect(firstDay).not.toContain("2026-11-23T05:30:00.000Z");
+    expect(slots.every((t) => ![0, 6].includes(new Date(new Date(t).getTime() + 8 * 3600_000).getUTCDay()))).toBe(true);
   });
   it("prevents removing a panelist who already scored", () => {
     const s = state();
