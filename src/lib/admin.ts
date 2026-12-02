@@ -250,8 +250,8 @@ const overlaps = (a: string, b: string) => Math.abs(new Date(a).getTime() - new 
 
 /**
  * The next free start times (campus time) for a defense: weekdays, 9:00 AM to 4:00 PM on the half hour,
- * where none of the chosen people (Chair, members, secretary) and not the room has another open defense
- * within a defense slot. Returns ISO times; the session being edited is ignored.
+ * at least a defense slot away from every other open defense (any room, any panel), so a time that is
+ * already taken on that date is never offered. Returns ISO times; the session being edited is ignored.
  */
 export function suggestFreeSlots(
   draft: Pick<ScheduleDraft, "sessionId" | "chairId" | "memberIds" | "secretaryId" | "room">,
@@ -259,11 +259,8 @@ export function suggestFreeSlots(
   opts: { from?: Date; count?: number; days?: number } = {},
 ): string[] {
   const count = opts.count ?? 6;
-  const people = [draft.chairId, ...draft.memberIds, draft.secretaryId].filter((x): x is string => !!x);
-  const room = draft.room.trim().toLowerCase();
+  // Any time already taken by another open defense is left out, whoever and wherever it is.
   const busy = Object.values(state.bundles).filter((b) => !b.session.is_locked && b.session.id !== draft.sessionId)
-    .filter((b) => (room && (b.session.room_or_link ?? "").trim().toLowerCase() === room)
-      || people.some((id) => b.session.secretary_id === id || b.assignments.some((a) => a.faculty_id === id)))
     .map((b) => new Date(b.session.scheduled_at).getTime());
   const from = opts.from ?? new Date();
   // Start from tomorrow (campus date), 00:00 PHT expressed in UTC.
