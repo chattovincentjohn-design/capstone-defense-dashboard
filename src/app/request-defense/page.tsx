@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  CHAPTER_TITLES, chapterRange, defenseRequestChecklist, FULL_MANUSCRIPT, defenseRequestReady, FACULTY_ROLES, REQUIRED_CHAPTERS, fromManilaInput, MAX_MANUSCRIPT_MB, MIN_ABSTRACT, manuscriptFileProblem,
+  CHAPTER_TITLES, chapterRange, EXTRA_PARTS, manuscriptPartLabel, defenseRequestChecklist, FULL_MANUSCRIPT, defenseRequestReady, FACULTY_ROLES, REQUIRED_CHAPTERS, fromManilaInput, MAX_MANUSCRIPT_MB, MIN_ABSTRACT, manuscriptFileProblem,
 } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import { STAGE_LABEL, type DefenseRequest, type DefenseRequestInput, type DefenseStage } from "@/lib/types";
@@ -115,19 +115,21 @@ export default function RequestDefensePage() {
     }
   };
 
-  const upload = async (chapter: number, input: HTMLInputElement) => {
+  /** One part: "1".."5", "prelim" or "appendix". */
+  const upload = async (key: string, input: HTMLInputElement) => {
     const file = input.files?.[0];
     if (!file || !f) return;
     setError(null);
+    const name = /^\d$/.test(key) ? `Chapter ${key}` : manuscriptPartLabel(key);
     const problem = manuscriptFileProblem(file);
-    if (problem) { setError(`Chapter ${chapter}: ${problem}`); input.value = ""; return; }
-    setUploading(String(chapter));
+    if (problem) { setError(`${name}: ${problem}`); input.value = ""; return; }
+    setUploading(key);
     try {
       const path = await ops.uploadManuscript(project.id, file);
-      setF((cur) => (cur ? { ...cur, chapter_paths: { ...cur.chapter_paths, [String(chapter)]: path }, manuscript_path: chapter === 1 ? path : cur.manuscript_path } : cur));
-      setFileNames((n) => ({ ...n, [String(chapter)]: file.name }));
+      setF((cur) => (cur ? { ...cur, chapter_paths: { ...cur.chapter_paths, [key]: path }, manuscript_path: key === "1" ? path : cur.manuscript_path } : cur));
+      setFileNames((n) => ({ ...n, [key]: file.name }));
     } catch (e) {
-      setError(`Chapter ${chapter} upload failed: ${errorText(e)}`);
+      setError(`${name} upload failed: ${errorText(e)}`);
     } finally {
       setUploading(null);
     }
@@ -242,7 +244,7 @@ export default function RequestDefensePage() {
                 <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How to upload the manuscript">
                   {([
                     ["single", "One PDF file", `${chapterRange(f.stage)} together in a single PDF`],
-                    ["chapters", "One PDF per chapter", "A separate PDF for each chapter"],
+                    ["chapters", "One PDF per chapter", "A separate PDF for each chapter, plus Preliminaries and Appendices"],
                   ] as const).map(([m, title, hint]) => (
                     <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => switchMode(m)}
                       className={cn("rounded-md border p-2.5 text-left text-sm transition-colors", mode === m ? "border-primary bg-primary/10" : "hover:bg-accent")}>
@@ -278,20 +280,24 @@ export default function RequestDefensePage() {
                 )}
                 {mode === "chapters" && (
                 <ul className="space-y-2">
-                  {REQUIRED_CHAPTERS[f.stage].map((n) => {
-                    const key = String(n);
+                  {[
+                    { key: EXTRA_PARTS[0].key, title: EXTRA_PARTS[0].title, hint: EXTRA_PARTS[0].hint, optional: true },
+                    ...REQUIRED_CHAPTERS[f.stage].map((n) => ({ key: String(n), title: `Chapter ${n}`, hint: CHAPTER_TITLES[n], optional: false })),
+                    { key: EXTRA_PARTS[1].key, title: EXTRA_PARTS[1].title, hint: EXTRA_PARTS[1].hint, optional: true },
+                  ].map(({ key, title, hint, optional }) => {
                     const done = !!f.chapter_paths[key];
                     return (
-                      <li key={n} className={cn("grid gap-2 rounded-md border p-2 sm:grid-cols-[13rem_1fr] sm:items-center", done ? "border-success/40" : "border-dashed")}>
-                        <Label htmlFor={`rq-ch${n}`} className="text-sm">
-                          Chapter {n} <span className="block text-[11px] font-normal text-muted-foreground">{CHAPTER_TITLES[n]}</span>
+                      <li key={key} className={cn("grid gap-2 rounded-md border p-2 sm:grid-cols-[13rem_1fr] sm:items-center", done ? "border-success/40" : "border-dashed")}>
+                        <Label htmlFor={`rq-part-${key}`} className="text-sm">
+                          {title}{optional ? <span className="font-normal text-muted-foreground"> (optional)</span> : <span className="text-destructive"> *</span>}
+                          <span className="block text-[11px] font-normal text-muted-foreground">{hint}</span>
                         </Label>
                         <div className="flex flex-wrap items-center gap-2">
-                          <Input id={`rq-ch${n}`} type="file" accept="application/pdf,.pdf" className="max-w-xs cursor-pointer"
-                            aria-label={`Chapter ${n} PDF`} disabled={!!uploading} onChange={(e) => void upload(n, e.target)} />
+                          <Input id={`rq-part-${key}`} type="file" accept="application/pdf,.pdf" className="max-w-xs cursor-pointer"
+                            aria-label={`${title} PDF`} disabled={!!uploading} onChange={(e) => void upload(key, e.target)} />
                           {uploading === key && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> Uploading…</span>}
                           {uploading !== key && done && (
-                            <span className="flex items-center gap-1 text-xs text-success"><FileText className="size-3.5" /> {fileNames[key] ?? `Chapter ${n}`} uploaded</span>
+                            <span className="flex items-center gap-1 text-xs text-success"><FileText className="size-3.5" /> {fileNames[key] ?? title} uploaded</span>
                           )}
                         </div>
                       </li>

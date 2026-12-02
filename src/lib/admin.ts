@@ -762,11 +762,20 @@ export const chapterRange = (stage: DefenseStage) => {
 export const FULL_MANUSCRIPT = "full";
 export const missingChapters = (r: Pick<DefenseRequestInput, "stage" | "chapter_paths">) =>
   r.chapter_paths?.[FULL_MANUSCRIPT] ? [] : REQUIRED_CHAPTERS[r.stage].filter((n) => !r.chapter_paths?.[String(n)]);
-/** Button/tab label for a stored manuscript part ("1".."5" or "full"). */
-export const manuscriptPartLabel = (key: string) => (key === FULL_MANUSCRIPT ? "Full manuscript" : `Ch. ${key}`);
-/** Parts in display order: the full manuscript first, then chapters 1–5. */
+/** Optional extra PDFs when a group uploads per chapter: before Chapter 1 and after the last chapter. */
+export const PRELIMINARIES = "prelim";
+export const APPENDICES = "appendix";
+export const EXTRA_PARTS = [
+  { key: PRELIMINARIES, title: "Preliminaries", hint: "Title page, approval sheet, acknowledgment, abstract, table of contents, lists" },
+  { key: APPENDICES, title: "Appendices", hint: "Letters, instruments, code, user manual, curriculum vitae and other attachments" },
+] as const;
+/** Button/tab label for a stored manuscript part ("full", "prelim", "1".."5", "appendix"). */
+export const manuscriptPartLabel = (key: string) =>
+  key === FULL_MANUSCRIPT ? "Full manuscript" : key === PRELIMINARIES ? "Preliminaries" : key === APPENDICES ? "Appendices" : `Ch. ${key}`;
+const partOrder = (key: string) => (key === FULL_MANUSCRIPT ? -2 : key === PRELIMINARIES ? -1 : key === APPENDICES ? 99 : Number(key) || 50);
+/** Parts in reading order: full manuscript, preliminaries, chapters 1–5, appendices. */
 export const sortedManuscriptParts = (paths: Record<string, string> | null | undefined) =>
-  Object.entries(paths ?? {}).sort(([a], [b]) => (a === FULL_MANUSCRIPT ? -1 : b === FULL_MANUSCRIPT ? 1 : Number(a) - Number(b)));
+  Object.entries(paths ?? {}).sort(([a], [b]) => partOrder(a) - partOrder(b));
 
 export function defenseRequestChecklist(r: DefenseRequestInput, adviserId: string | null) {
   const panel = [r.chair_id, ...r.member_ids].filter(Boolean);

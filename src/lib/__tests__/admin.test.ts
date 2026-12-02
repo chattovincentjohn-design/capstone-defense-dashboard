@@ -485,6 +485,9 @@ describe("defense requests", () => {
     expect(missingChapters({ stage: "final", chapter_paths: { full: "p/all.pdf" } })).toEqual([]);
     expect(manuscriptPartLabel("full")).toBe("Full manuscript");
     expect(sortedManuscriptParts({ "2": "b", full: "f", "1": "a" }).map(([k]) => k)).toEqual(["full", "1", "2"]);
+    expect(manuscriptPartLabel("prelim")).toBe("Preliminaries");
+    expect(manuscriptPartLabel("appendix")).toBe("Appendices");
+    expect(sortedManuscriptParts({ appendix: "z", "2": "b", prelim: "p", "1": "a" }).map(([k]) => k)).toEqual(["prelim", "1", "2", "appendix"]);
   });
   it("accepts PDF and Word files as comment attachments", () => {
     expect(commentFileProblem({ name: "marked.pdf", type: "application/pdf", size: 1000 })).toBeNull();
