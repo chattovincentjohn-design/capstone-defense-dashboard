@@ -88,7 +88,7 @@ export default function RequestDefensePage() {
   const name = (id: string | null) => users.find((u) => u.id === id)?.full_name ?? "—";
   const checklist = f ? [
     ...defenseRequestChecklist(f, project.adviser_id),
-    ...(mode === "single" ? [{ label: "Confirmed the PDF has all required chapters", ok: confirmAll }] : []),
+    ...(mode === "single" ? [{ label: "Confirmed the PDF has the Preliminaries, all required chapters and the Appendices", ok: confirmAll }] : []),
   ] : [];
   const ready = !!f && defenseRequestReady(f, project.adviser_id) && !uploading && (mode === "chapters" || confirmAll);
 
@@ -240,11 +240,11 @@ export default function RequestDefensePage() {
             <CardHeader><CardTitle>3 · Required documents</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <p className="text-sm font-medium">Manuscript: {chapterRange(f.stage)} <span className="text-destructive">*</span></p>
+                <p className="text-sm font-medium">Manuscript: Preliminaries, {chapterRange(f.stage)} and Appendices <span className="text-destructive">*</span></p>
                 <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How to upload the manuscript">
                   {([
-                    ["single", "One PDF file", `${chapterRange(f.stage)} together in a single PDF`],
-                    ["chapters", "One PDF per chapter", "A separate PDF for each chapter, plus Preliminaries and Appendices"],
+                    ["single", "One PDF file", `Preliminaries, ${chapterRange(f.stage)} and Appendices in a single PDF`],
+                    ["chapters", "One PDF per chapter", "A separate PDF for the Preliminaries, each chapter and the Appendices"],
                   ] as const).map(([m, title, hint]) => (
                     <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => switchMode(m)}
                       className={cn("rounded-md border p-2.5 text-left text-sm transition-colors", mode === m ? "border-primary bg-primary/10" : "hover:bg-accent")}>
@@ -261,7 +261,7 @@ export default function RequestDefensePage() {
                   <div className={cn("space-y-2 rounded-md border p-2", f.chapter_paths[FULL_MANUSCRIPT] ? "border-success/40" : "border-dashed")}>
                     <div className="grid gap-2 sm:grid-cols-[13rem_1fr] sm:items-center">
                       <Label htmlFor="rq-full" className="text-sm">
-                        Manuscript PDF <span className="block text-[11px] font-normal text-muted-foreground">{chapterRange(f.stage)} in one file</span>
+                        Manuscript PDF <span className="block text-[11px] font-normal text-muted-foreground">Preliminaries, {chapterRange(f.stage)} and Appendices in one file</span>
                       </Label>
                       <div className="flex flex-wrap items-center gap-2">
                         <Input id="rq-full" type="file" accept="application/pdf,.pdf" className="max-w-xs cursor-pointer"
@@ -274,16 +274,16 @@ export default function RequestDefensePage() {
                     </div>
                     <label className="flex items-start gap-2 text-xs">
                       <Checkbox checked={confirmAll} onCheckedChange={(v) => setConfirmAll(!!v)} aria-label="Confirm the PDF contains all required chapters" />
-                      <span>I confirm this PDF contains <b>{chapterRange(f.stage)}</b> ({REQUIRED_CHAPTERS[f.stage].map((n) => CHAPTER_TITLES[n]).join("; ")}).</span>
+                      <span>I confirm this PDF contains the <b>Preliminaries</b>, <b>{chapterRange(f.stage)}</b> ({REQUIRED_CHAPTERS[f.stage].map((n) => CHAPTER_TITLES[n]).join("; ")}) and the <b>Appendices</b>.</span>
                     </label>
                   </div>
                 )}
                 {mode === "chapters" && (
                 <ul className="space-y-2">
                   {[
-                    { key: EXTRA_PARTS[0].key, title: EXTRA_PARTS[0].title, hint: EXTRA_PARTS[0].hint, optional: true },
+                    { key: EXTRA_PARTS[0].key, title: EXTRA_PARTS[0].title, hint: EXTRA_PARTS[0].hint, optional: false },
                     ...REQUIRED_CHAPTERS[f.stage].map((n) => ({ key: String(n), title: `Chapter ${n}`, hint: CHAPTER_TITLES[n], optional: false })),
-                    { key: EXTRA_PARTS[1].key, title: EXTRA_PARTS[1].title, hint: EXTRA_PARTS[1].hint, optional: true },
+                    { key: EXTRA_PARTS[1].key, title: EXTRA_PARTS[1].title, hint: EXTRA_PARTS[1].hint, optional: false },
                   ].map(({ key, title, hint, optional }) => {
                     const done = !!f.chapter_paths[key];
                     return (

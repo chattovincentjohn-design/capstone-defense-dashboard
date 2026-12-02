@@ -772,6 +772,10 @@ export const EXTRA_PARTS = [
 /** Button/tab label for a stored manuscript part ("full", "prelim", "1".."5", "appendix"). */
 export const manuscriptPartLabel = (key: string) =>
   key === FULL_MANUSCRIPT ? "Full manuscript" : key === PRELIMINARIES ? "Preliminaries" : key === APPENDICES ? "Appendices" : `Ch. ${key}`;
+/** Every PDF still missing, as part keys ("prelim", "1".."5", "appendix"). One full PDF covers everything. */
+export const missingParts = (r: Pick<DefenseRequestInput, "stage" | "chapter_paths">): string[] =>
+  r.chapter_paths?.[FULL_MANUSCRIPT] ? []
+    : [PRELIMINARIES, ...REQUIRED_CHAPTERS[r.stage].map(String), APPENDICES].filter((k) => !r.chapter_paths?.[k]);
 const partOrder = (key: string) => (key === FULL_MANUSCRIPT ? -2 : key === PRELIMINARIES ? -1 : key === APPENDICES ? 99 : Number(key) || 50);
 /** Parts in reading order: full manuscript, preliminaries, chapters 1–5, appendices. */
 export const sortedManuscriptParts = (paths: Record<string, string> | null | undefined) =>
@@ -779,11 +783,12 @@ export const sortedManuscriptParts = (paths: Record<string, string> | null | und
 
 export function defenseRequestChecklist(r: DefenseRequestInput, adviserId: string | null) {
   const panel = [r.chair_id, ...r.member_ids].filter(Boolean);
-  const missing = missingChapters(r);
+  const missing = missingParts(r);
+  const parts = `Preliminaries, ${chapterRange(r.stage)} and Appendices`;
   return [
     {
-      label: r.chapter_paths?.[FULL_MANUSCRIPT] ? `Manuscript PDF (${chapterRange(r.stage)}) uploaded`
-        : missing.length ? `${chapterRange(r.stage)} uploaded as PDF (missing: ${missing.map((n) => `Ch. ${n}`).join(", ")})` : `${chapterRange(r.stage)} uploaded as PDF`,
+      label: r.chapter_paths?.[FULL_MANUSCRIPT] ? `Manuscript PDF (${parts}) uploaded`
+        : missing.length ? `${parts} uploaded as PDF (missing: ${missing.map(manuscriptPartLabel).join(", ")})` : `${parts} uploaded as PDF`,
       ok: missing.length === 0,
     },
     { label: `Abstract written (at least ${MIN_ABSTRACT} characters)`, ok: r.abstract.trim().length >= MIN_ABSTRACT && r.abstract.length <= 5000 },
