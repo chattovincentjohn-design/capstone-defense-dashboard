@@ -1,12 +1,13 @@
 "use client";
 import * as React from "react";
-import { Clock, Minus, Pause, Play, Plus, RotateCcw, Settings2, SkipForward, X } from "lucide-react";
+import { Bell, BellOff, Clock, Minus, Pause, Play, Plus, RotateCcw, Settings2, SkipForward, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   defaultTimer, fmtClock, remainingSeconds, timerPhaseProblems, type TimerAction, type TimerPhase, type TimerState,
 } from "@/lib/timer";
 import { cn } from "@/lib/utils";
+import { playBuzzer, unlockAudioOnFirstGesture } from "@/lib/buzzer";
 
 /**
  * Shared phase countdown for the whole panel. Only the Defense Chair (or the Coordinator)
@@ -31,6 +32,34 @@ export function DefenseTimer({ timer, canControl, locked, onAction }: {
   React.useEffect(() => setNow(Date.now()), [timer]);
 
   const remaining = remainingSeconds(t, now);
+
+  // Buzzer: sounds once on every screen when the running part reaches 0:00.
+  const [sound, setSound] = React.useState(true);
+  React.useEffect(() => {
+    try { setSound(localStorage.getItem("cdems-buzzer") !== "off"); } catch { /* ignore */ }
+    return unlockAudioOnFirstGesture();
+  }, []);
+  const toggleSound = () => setSound((v) => {
+    try { localStorage.setItem("cdems-buzzer", v ? "off" : "on"); } catch { /* ignore */ }
+    if (!v) playBuzzer(); // a short test when turning it on
+    return !v;
+  });
+  const prev = React.useRef<{ phase: number; remaining: number } | null>(null);
+  const [timesUp, setTimesUp] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    const p = prev.current;
+    prev.current = { phase: t.phase, remaining };
+    if (!t.running || !p || p.phase !== t.phase) return;
+    if (p.remaining > 0 && remaining <= 0) {
+      if (sound) playBuzzer();
+      setTimesUp(`${(t.phases[t.phase] ?? t.phases[0]).label} time is up`);
+    }
+  }, [remaining, t.phase, t.running, t.phases, sound]);
+  React.useEffect(() => {
+    if (!timesUp) return;
+    const id = setTimeout(() => setTimesUp(null), 8000);
+    return () => clearTimeout(id);
+  }, [timesUp]);
   const phase = t.phases[t.phase] ?? t.phases[0];
   const nextLabel = t.phases[(t.phase + 1) % t.phases.length]?.label;
   const tone = remaining < 0 ? "text-destructive border-destructive/60" : remaining <= 120 ? "text-warning border-warning/60" : "text-foreground border-primary/50";
@@ -50,6 +79,13 @@ export function DefenseTimer({ timer, canControl, locked, onAction }: {
           ({phase.label} · {t.phase + 1}/{t.phases.length}){t.running ? "" : " · paused"}
         </span>
       </div>
+      <Button size="icon" variant="ghost" className="size-8" onClick={toggleSound}
+        aria-label={sound ? "Turn the buzzer off" : "Turn the buzzer on"} title={sound ? "Buzzer on when a part ends (click to mute)" : "Buzzer off (click to turn on)"}>
+        {sound ? <Bell /> : <BellOff className="text-muted-foreground" />}
+      </Button>
+      {timesUp && (
+        <span role="alert" className="animate-pulse rounded-md bg-destructive px-2 py-1 text-xs font-bold uppercase text-destructive-foreground">{timesUp}</span>
+      )}
       {controls && (
         <>
           <Button size="icon" variant="ghost" className="size-8" disabled={busy} onClick={() => void act(t.running ? "pause" : "start")}
