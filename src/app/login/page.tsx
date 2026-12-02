@@ -30,7 +30,7 @@ export default function LoginPage() {
     if (error) {
       setMsg(
         error.message === "Invalid login credentials" ? "Incorrect email or password."
-          : /banned/i.test(error.message) ? "This account is disabled. Contact the Capstone Coordinator."
+          : /banned/i.test(error.message) ? "This account is disabled. Contact the Program Chair."
           : error.message,
       );
       setBusy(false);
@@ -68,7 +68,7 @@ export default function LoginPage() {
               </div>
               <Button className="w-full" type="submit" disabled={busy}><LogIn /> {busy ? "Signing in…" : "Sign in"}</Button>
               {msg && <p role="alert" className="text-xs text-destructive">{msg}</p>}
-              <p className="text-xs text-muted-foreground">Accounts are issued by the Capstone Coordinator.</p>
+              <p className="text-xs text-muted-foreground">Accounts are issued by the Program Chair.</p>
               <p className="text-xs text-muted-foreground">
                 Group leader? <Link href="/register" className="text-primary hover:underline">Register your capstone group</Link>
               </p>

@@ -61,12 +61,12 @@ export const FINAL_CRITERIA = ratingSheetCriteria("final", "c-f");
 export const PROPOSAL_CRITERIA = ratingSheetCriteria("proposal", "c-p");
 export const TITLE_CRITERIA = ratingSheetCriteria("title", "c-t");
 
-/** Rubric templates (what the Coordinator edits). Sessions keep their own snapshot. */
+/** Rubric templates (what the Program Chair edits). Sessions keep their own snapshot. */
 export function seedRubric(): RubricCriterion[] {
   return [...TITLE_CRITERIA, ...PROPOSAL_CRITERIA, ...FINAL_CRITERIA].map((c) => ({ ...c, is_active: true }));
 }
 
-/** Default final-grade blend per stage (Coordinator-editable). */
+/** Default final-grade blend per stage (Program Chair-editable). */
 export function seedGrading(): Record<DefenseStage, StageBlend> {
   return {
     title: { groupWeight: 30, individualWeight: 70 },

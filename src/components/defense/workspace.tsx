@@ -107,7 +107,7 @@ export function DefenseWorkspace({ sessionId }: { sessionId: string }) {
   );
 }
 
-/** Rating opens only after the Defense Chair or a Coordinator starts the defense. */
+/** Rating opens only after the Defense Chair or a Program Chair starts the defense. */
 function StartBar({ bundle, viewer, userById, onStart }: {
   bundle: SessionBundle; viewer: Viewer; userById: (id: string) => User | undefined; onStart: () => Promise<void>;
 }) {
@@ -151,7 +151,7 @@ function StartBar({ bundle, viewer, userById, onStart }: {
       <Card className="border-warning/50">
         <CardContent className="flex items-center gap-2 p-4 text-sm">
           <LockIcon className="size-4 shrink-0 text-warning" />
-          <span>Waiting for the Defense Chair or the Coordinator to start the defense. Your rubric unlocks automatically when they do.</span>
+          <span>Waiting for the Defense Chair or the Program Chair to start the defense. Your rubric unlocks automatically when they do.</span>
         </CardContent>
       </Card>
     );

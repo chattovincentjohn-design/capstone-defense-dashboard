@@ -44,7 +44,7 @@ export default function FacultySignupPage() {
     try {
       const i = await ops.facultySignupInfo(code);
       if (!i.open) { setClosed(true); return; }
-      if (!i.valid) { setCodeError("That code is not correct. Ask the Capstone Coordinator for the faculty sign-up code."); return; }
+      if (!i.valid) { setCodeError("That code is not correct. Ask the Program Chair for the faculty sign-up code."); return; }
       setVerified(true);
     } catch (err) {
       setCodeError(errorText(err));
@@ -89,7 +89,7 @@ export default function FacultySignupPage() {
             <p><span className="text-muted-foreground">Sign-in email:</span> {done.email.trim().toLowerCase()}</p>
             <p><span className="text-muted-foreground">Role:</span> {ROLE_LABEL[done.role]}</p>
             <p className="text-muted-foreground">
-              You are signed in. Defenses you are assigned to will appear on your dashboard once the Coordinator schedules them.
+              You are signed in. Defenses you are assigned to will appear on your dashboard once the Program Chair schedules them.
             </p>
             <Button className="w-full" onClick={() => window.location.assign("/")}>Go to my dashboard</Button>
           </CardContent>
@@ -105,7 +105,7 @@ export default function FacultySignupPage() {
         <Card>
           <CardContent className="space-y-2 p-6 text-center text-sm">
             <p className="font-semibold">Faculty sign-up is closed right now.</p>
-            <p className="text-muted-foreground">Ask the Capstone Coordinator to create your account or to open sign-up.</p>
+            <p className="text-muted-foreground">Ask the Program Chair to create your account or to open sign-up.</p>
             <Link href="/login" className="text-xs text-primary hover:underline">Already have an account? Sign in</Link>
           </CardContent>
         </Card>
@@ -122,7 +122,7 @@ export default function FacultySignupPage() {
           <CardContent>
             <form onSubmit={checkCode} className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="fac-code">Enter the code from the Capstone Coordinator</Label>
+                <Label htmlFor="fac-code">Enter the code from the Program Chair</Label>
                 <Input id="fac-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoFocus placeholder="e.g. FAC-7KQ4-M2XP" />
               </div>
               <Button type="submit" className="w-full" disabled={checking || !code.trim()}>
@@ -194,7 +194,7 @@ export default function FacultySignupPage() {
               <UserPlus /> {busy ? "Creating your account…" : "Create my account"}
             </Button>
             <p className="text-center text-xs text-muted-foreground">
-              Coordinator accounts are created by the Super Admin, not here.
+              Program Chair accounts are created by the Super Admin, not here.
             </p>
           </form>
         </CardContent>

@@ -39,7 +39,7 @@ export default function Home() {
         <div className="flex flex-wrap items-center gap-2">
           <InstallApp />
           {(currentUser.role === "admin" || currentUser.role === "superadmin") && (
-            <Button asChild size="sm" variant="outline"><Link href="/admin"><Settings2 /> {currentUser.role === "superadmin" ? "Super admin console" : "Coordinator console"}</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link href="/admin"><Settings2 /> {currentUser.role === "superadmin" ? "Super admin console" : "Program Chair console"}</Link></Button>
           )}
           <RoleSwitcher />
         </div>
@@ -50,7 +50,7 @@ export default function Home() {
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
               <p className="font-semibold">Ready for your next defense?</p>
-              <p className="text-sm text-muted-foreground">Propose your panel, upload the manuscript (PDF) and the abstract. The Coordinator confirms and schedules it.</p>
+              <p className="text-sm text-muted-foreground">Propose your panel, upload the manuscript (PDF) and the abstract. The Program Chair confirms and schedules it.</p>
             </div>
             <Button asChild><Link href="/request-defense"><Send /> Request a defense</Link></Button>
           </CardContent>

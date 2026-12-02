@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { playBuzzer, unlockAudioOnFirstGesture } from "@/lib/buzzer";
 
 /**
- * Shared phase countdown for the whole panel. Only the Defense Chair (or the Coordinator)
+ * Shared phase countdown for the whole panel. Only the Defense Chair (or the Program Chair)
  * controls it; everyone else sees the same time live. Goes negative on overtime.
  */
 export function DefenseTimer({ timer, canControl, locked, onAction }: {

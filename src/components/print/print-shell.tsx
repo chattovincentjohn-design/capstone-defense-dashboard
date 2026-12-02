@@ -35,7 +35,7 @@ export function DocHeader({ title, subtitle }: { title: string; subtitle: string
         <div>
           <p className="text-[10pt] uppercase tracking-wide">Republic of the Philippines</p>
           <p className="font-bold uppercase">J.H. Cerilles State College</p>
-          <p className="text-[10pt]">School of Computing Studies · Office of the Capstone Coordinator</p>
+          <p className="text-[10pt]">School of Computing Studies · Office of the Program Chair</p>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/jhcsc-logo.png" alt="J.H. Cerilles State College seal" width={72} height={72} className="size-[72px] object-contain" />

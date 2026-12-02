@@ -49,11 +49,11 @@ export const isStarted = (b: SessionBundle) => !!b.session.started_at || b.sessi
 export const canScore = (v: Viewer, b: SessionBundle) =>
   !!v.assignment && !v.assignment.has_submitted && !b.session.is_locked && isStarted(b);
 
-/** start_defense() RPC: the Defense Chair or a Coordinator opens rating. */
+/** start_defense() RPC: the Defense Chair or a Program Chair opens rating. */
 export const canStartDefense = (v: Viewer, b: SessionBundle) =>
   (v.isChair || v.isAdmin) && !b.session.is_locked && !b.session.started_at;
 
-/** Adviser comments: the adviser, Coordinator, panel and secretary; everyone on the defense once locked. */
+/** Adviser comments: the adviser, Program Chair, panel and secretary; everyone on the defense once locked. */
 export const canSeeAdviserComments = (v: Viewer, b: SessionBundle) =>
   v.isAdmin || v.isAdviser || v.isPanelist || v.isSecretary || (b.session.is_locked && canViewSession(v));
 export const canAddAdviserComment = (v: Viewer, b: SessionBundle) => v.isAdviser && !b.session.is_locked;

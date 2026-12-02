@@ -38,7 +38,7 @@ export function AdminConsole({ initialTab = "schedule" }: { initialTab?: Console
           <Button asChild size="icon" variant="ghost" aria-label="Back to dashboard"><Link href="/"><ArrowLeft /></Link></Button>
           <BrandLogo size={40} />
           <div>
-            <h1 className="text-base font-bold uppercase tracking-wider sm:text-lg">{currentUser.role === "superadmin" ? "Super Admin Console" : "Coordinator Console"}</h1>
+            <h1 className="text-base font-bold uppercase tracking-wider sm:text-lg">{currentUser.role === "superadmin" ? "Super Admin Console" : "Program Chair Console"}</h1>
             <p className="text-xs text-muted-foreground">Defense scheduling · Registrations · Groups · Rubric · Faculty & group accounts</p>
           </div>
         </div>
@@ -52,9 +52,9 @@ export function AdminConsole({ initialTab = "schedule" }: { initialTab?: Console
           <Card className="mx-auto mt-10 max-w-md">
             <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
               <ShieldAlert className="size-8 text-warning" />
-              <p className="font-semibold">Capstone Coordinator access only</p>
+              <p className="font-semibold">Program Chair access only</p>
               <p className="text-sm text-muted-foreground">
-                {currentUser.full_name} cannot manage schedules or rubrics. Switch to the Coordinator above to continue.
+                {currentUser.full_name} cannot manage schedules or rubrics. Switch to the Program Chair above to continue.
               </p>
             </CardContent>
           </Card>

@@ -60,7 +60,7 @@ export default function RegistrationStatusPage() {
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">JHCSC · School of Computing Studies</p>
         <h1 className="text-lg font-bold uppercase tracking-wider">Registration Status</h1>
         <p className="max-w-md text-sm text-muted-foreground">
-          See where your group&apos;s registration is, read your adviser&apos;s and the Coordinator&apos;s comments, and upload a corrected
+          See where your group&apos;s registration is, read your adviser&apos;s and the Program Chair&apos;s comments, and upload a corrected
           endorsement if they ask for one.
         </p>
       </div>
@@ -111,17 +111,17 @@ export default function RegistrationStatusPage() {
               {view.status === "pending" && view.endorsement_status === "pending" && (
                 <div role="status" className="rounded-md border-2 border-warning bg-warning/15 p-3 text-center">
               <p className="text-base font-bold uppercase tracking-wide text-warning">Ask your adviser to verify your defense</p>
-              <p className="mt-1 text-xs text-muted-foreground">Your adviser{view.adviser_name ? <> (<b>{view.adviser_name}</b>)</> : null} must sign in to CDEMS and verify your endorsement before the Coordinator can schedule your defense. Check back here after they verify.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Your adviser{view.adviser_name ? <> (<b>{view.adviser_name}</b>)</> : null} must sign in to CDEMS and verify your endorsement before the Program Chair can schedule your defense. Check back here after they verify.</p>
             </div>
               )}
               {view.status === "pending" && view.endorsement_status === "verified" && (
-                <p className="text-success">Your adviser verified your endorsement. The Coordinator will schedule your defense.</p>
+                <p className="text-success">Your adviser verified your endorsement. The Program Chair will schedule your defense.</p>
               )}
               {view.status === "scheduled" && (
                 <p className="flex items-center gap-1.5 text-success"><CheckCircle2 className="size-4" /> Your defense is scheduled. Sign in on the <Link href="/login" className="underline">sign-in page</Link> with your email and group password.</p>
               )}
               {view.status === "rejected" && (
-                <p className="text-destructive">Your registration was rejected. Read the comments below and contact the Coordinator.</p>
+                <p className="text-destructive">Your registration was rejected. Read the comments below and contact the Program Chair.</p>
               )}
               {sent && <p role="status" className="text-success">Corrected endorsement sent. Your adviser will check it again.</p>}
             </CardContent>

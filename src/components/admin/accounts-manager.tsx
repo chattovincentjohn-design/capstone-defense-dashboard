@@ -80,7 +80,7 @@ export function AccountsManager({ audience = "faculty" }: { audience?: "faculty"
     <div className="space-y-4">
       {!students && <AccessCodeCard
         title="Faculty sign-up page"
-        description="Faculty create their own account here (Panel Member, Defense Chair, Defense Secretary or Adviser) and choose their own password. They need the code below. Coordinator accounts are still created only by the Super Admin."
+        description="Faculty create their own account here (Panel Member, Defense Chair, Defense Secretary or Adviser) and choose their own password. They need the code below. Program Chair accounts are still created only by the Super Admin."
         path="/signup" prefix="FAC" audience="faculty"
         load={ops.getFacultySignupSettings} save={ops.saveFacultySignupSettings} />}
       {students && (
@@ -147,7 +147,7 @@ export function AccountsManager({ audience = "faculty" }: { audience?: "faculty"
                 const self = a.id === currentUser.id;
                 const busy = busyId === a.id;
                 const manageable = canManageAccount(currentUser, a);
-                const lockedHint = !manageable ? "Only the Super Admin can manage Coordinator accounts" : undefined;
+                const lockedHint = !manageable ? "Only the Super Admin can manage Program Chair accounts" : undefined;
                 const roleOptions = ROLES.filter((r) => r !== "student" && (r === a.role || assignableRoles(currentUser).includes(r)));
                 const member = membership.get(a.id);
                 return (
@@ -374,8 +374,8 @@ function CreateAccountForm({ existing, roles, students = false, onCreate, onCanc
                 placeholder={students ? "BSIT 4-A" : "College of Computing Studies"} />
             </div>
           </div>
-          {f.role === "admin" && <p className="text-xs text-warning">Coordinators can manage every schedule, rubric and non-Coordinator account.</p>}
-          {f.role === "superadmin" && <p className="text-xs text-warning">Super Admins can do everything, including managing Coordinators.</p>}
+          {f.role === "admin" && <p className="text-xs text-warning">Program Chairs can manage every schedule, rubric and non-Program Chair account.</p>}
+          {f.role === "superadmin" && <p className="text-xs text-warning">Super Admins can do everything, including managing Program Chairs.</p>}
           {((attempted && problems.length > 0) || serverError) && (
             <ul className="space-y-1 text-xs text-destructive" aria-live="polite">
               {attempted && problems.map((p) => <li key={p} className="flex gap-1.5"><XCircle className="mt-px size-3.5 shrink-0" />{p}</li>)}

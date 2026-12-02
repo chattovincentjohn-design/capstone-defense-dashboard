@@ -40,7 +40,7 @@ export default function ForgotPasswordPage() {
       return setError("Too many reset emails were requested. Please wait a few minutes and try again.");
     }
     if (err && (status >= 500 || status === 0)) {
-      return setError("We couldn't send the email right now. Try again later, or ask the Capstone Coordinator to reset your password.");
+      return setError("We couldn't send the email right now. Try again later, or ask the Program Chair to reset your password.");
     }
     // Same response whether or not the account exists, so addresses can't be probed.
     setSentTo(address);
@@ -78,7 +78,7 @@ export default function ForgotPasswordPage() {
                 <Send /> {busy ? "Sending…" : cooldown > 0 ? `Send again in ${cooldown}s` : sentTo ? "Send again" : "Send reset link"}
               </Button>
               {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-              <p className="text-xs text-muted-foreground">No email? The Capstone Coordinator can also issue you a new temporary password.</p>
+              <p className="text-xs text-muted-foreground">No email? The Program Chair can also issue you a new temporary password.</p>
             </form>
           )}
         </CardContent>

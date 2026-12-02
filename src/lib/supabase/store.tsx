@@ -231,7 +231,7 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
       minutesTimers.current.set(sessionId, setTimeout(() => void saveMinutesNow(sessionId), MINUTES_SAVE_MS));
     },
 
-    // ---- Coordinator --------------------------------------------------------
+    // ---- Program Chair --------------------------------------------------------
     async schedule(draft: ScheduleDraft) {
       const s = stateRef.current;
       const errors = validateSchedule(draft, s, users).filter((i) => i.level === "error");

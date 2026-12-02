@@ -14,7 +14,7 @@ export const ACTION_LABEL: Record<RegistrationAction, string> = {
   reopened: "Moved back to pending",
   scheduled: "Defense scheduled",
 };
-const ROLE_LABEL = { group: "Group", adviser: "Adviser", coordinator: "Coordinator", superadmin: "Super Admin" } as const;
+const ROLE_LABEL = { group: "Group", adviser: "Adviser", coordinator: "Program Chair", superadmin: "Super Admin" } as const;
 const TONE: Partial<Record<RegistrationAction, string>> = {
   verified: "text-success", scheduled: "text-success", returned: "text-destructive", rejected: "text-destructive", resubmitted: "text-primary",
 };
@@ -38,7 +38,7 @@ export function RegistrationTimeline({ events }: { events: RegistrationEvent[] }
   );
 }
 
-/** Loads and shows a registration's history (Coordinator or its adviser). */
+/** Loads and shows a registration's history (Program Chair or its adviser). */
 export function RegistrationHistory({ registrationId, refreshKey }: { registrationId: string; refreshKey?: unknown }) {
   const { ops } = useStore();
   const [events, setEvents] = React.useState<RegistrationEvent[] | null>(null);

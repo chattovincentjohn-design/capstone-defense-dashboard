@@ -20,7 +20,7 @@ import { cn, fmtDateTime } from "@/lib/utils";
 
 const STAGES: DefenseStage[] = ["title", "proposal", "final"];
 const STATUS: Record<DefenseRequest["status"], { label: string; variant: "warning" | "success" | "muted" }> = {
-  pending: { label: "Waiting for the Coordinator", variant: "warning" },
+  pending: { label: "Waiting for the Program Chair", variant: "warning" },
   scheduled: { label: "Scheduled", variant: "success" },
   rejected: { label: "Not approved", variant: "muted" },
   cancelled: { label: "Cancelled", variant: "muted" },
@@ -140,7 +140,7 @@ export default function RequestDefensePage() {
     setError(null);
     try {
       await ops.submitDefenseRequest({ ...f, preferred_at: when ? fromManilaInput(when) : null });
-      setNotice("Request sent. The Coordinator will confirm the panel and schedule your defense; you will see it on your dashboard.");
+      setNotice("Request sent. The Program Chair will confirm the panel and schedule your defense; you will see it on your dashboard.");
       setF(null);
       setWhen("");
       setFileNames({});
@@ -183,7 +183,7 @@ export default function RequestDefensePage() {
 
       {pending ? (
         <Card><CardContent className="p-6 text-sm text-muted-foreground">
-          Your {STAGE_LABEL[pending.stage].toLowerCase()} request is waiting for the Coordinator. You can send a new one after it is scheduled, or cancel it above.
+          Your {STAGE_LABEL[pending.stage].toLowerCase()} request is waiting for the Program Chair. You can send a new one after it is scheduled, or cancel it above.
         </CardContent></Card>
       ) : f && (
         <form onSubmit={submit} noValidate className="space-y-4">
@@ -206,7 +206,7 @@ export default function RequestDefensePage() {
           <Card>
             <CardHeader><CardTitle>2 · Proposed panel</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-xs text-muted-foreground">The Coordinator confirms or changes the panel when scheduling. Your adviser is not listed.</p>
+              <p className="text-xs text-muted-foreground">The Program Chair confirms or changes the panel when scheduling. Your adviser is not listed.</p>
               <div className="space-y-1">
                 <Label htmlFor="rq-chair">Defense Chair</Label>
                 <NativeSelect id="rq-chair" value={f.chair_id}
@@ -309,7 +309,7 @@ export default function RequestDefensePage() {
                 </p>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="rq-note">Note to the Coordinator (optional)</Label>
+                <Label htmlFor="rq-note">Note to the Program Chair (optional)</Label>
                 <Input id="rq-note" value={f.note} maxLength={1000} onChange={(e) => setF({ ...f, note: e.target.value })} />
               </div>
             </CardContent>

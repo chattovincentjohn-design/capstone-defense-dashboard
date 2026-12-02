@@ -55,7 +55,7 @@ export function AdviserComments({ bundle, viewer, userById, onAdd, onDelete }: {
         <form onSubmit={(e) => void submit(e)} className="space-y-2">
           <p className="text-xs text-muted-foreground">
             As the group&apos;s capstone adviser you can add comments here, with a PDF or Word file if needed. The panel, secretary and
-            Coordinator see them now; the group sees them once the defense is locked.
+            Program Chair see them now; the group sees them once the defense is locked.
           </p>
           <Label htmlFor="adv-text" className="sr-only">Adviser comment</Label>
           <DictationButton onText={(spoken) => setText((t) => appendDictation(t, spoken))} />

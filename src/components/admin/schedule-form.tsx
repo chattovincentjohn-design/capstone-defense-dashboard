@@ -59,7 +59,7 @@ function initialForm(
       academicYear: prefill.academic_year, membersText: membersToText(prefill.members), manuscriptUrl: prefill.manuscript_url,
       demoUrl: prefill.demo_url, abstract: prefill.abstract,
       stage: "title", when: "", room: "",
-      // The group's proposal; the Coordinator confirms or changes it here.
+      // The group's proposal; the Program Chair confirms or changes it here.
       secretaryId: prefill.proposed_secretary_id ?? "", chairId: prefill.proposed_chair_id ?? "", memberIds: prefill.proposed_member_ids ?? [],
     };
   }

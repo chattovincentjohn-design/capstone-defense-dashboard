@@ -55,7 +55,7 @@ function Scorer({ bundle, viewer, onScore, onSubmit }: Props) {
     <div className="flex flex-col">
       {!isStarted(bundle) && (
         <p className="border-b bg-warning/10 px-4 py-2 text-xs text-warning">
-          Rating is locked until the Defense Chair or the Coordinator starts the defense.
+          Rating is locked until the Defense Chair or the Program Chair starts the defense.
         </p>
       )}
       <Tabs defaultValue="group">

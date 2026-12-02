@@ -237,7 +237,7 @@ describe("accounts", () => {
     expect(accountChangeProblem(admin, diaz, { role: "chair" })).toBeNull();
   });
 
-  it("only the Super Admin manages Coordinators", () => {
+  it("only the Super Admin manages Program Chairs", () => {
     const admin = existing.find((a) => a.id === "u-admin")!;
     const sup = existing.find((a) => a.id === "u-super")!;
     const diaz = existing.find((a) => a.id === "u-diaz")!;
@@ -255,8 +255,8 @@ describe("accounts", () => {
   });
 });
 
-describe("scoring status under blind grading (Coordinator view)", () => {
-  // What the Coordinator receives in live mode for Group 4: scores hidden by RLS,
+describe("scoring status under blind grading (Program Chair view)", () => {
+  // What the Program Chair receives in live mode for Group 4: scores hidden by RLS,
   // but the per-seat "has scored" flags from panel_scoring_status().
   const coordinatorView = () => {
     const s = state();
@@ -380,7 +380,7 @@ describe("group self-registration", () => {
     expect(endorsementFileProblem({ name: "big.pdf", type: "application/pdf", size: 11 * 1024 * 1024 })).toMatch(/larger than 10 MB/);
     expect(endorsementFileProblem({ name: "empty.pdf", type: "application/pdf", size: 0 })).toMatch(/empty/);
   });
-  it("lets the Coordinator schedule only verified (or older) registrations", () => {
+  it("lets the Program Chair schedule only verified (or older) registrations", () => {
     expect(endorsementCleared({ endorsement_status: "verified" })).toBe(true);
     expect(endorsementCleared({ endorsement_status: "none" })).toBe(true);
     expect(endorsementCleared({ endorsement_status: "pending" })).toBe(false);
@@ -438,7 +438,7 @@ describe("faculty self sign-up", () => {
     expect(facultySignupProblems({ ...ok, email: "x" }, "longenough").join(" ")).toMatch(/valid email/);
     expect(facultySignupProblems({ ...ok, full_name: "J" }, "longenough").join(" ")).toMatch(/full name/);
   });
-  it("never allows Coordinator or Super Admin", () => {
+  it("never allows Program Chair or Super Admin", () => {
     expect(facultySignupProblems({ ...ok, role: "admin" }, "longenough")).toContain("Choose your role.");
     expect(facultySignupProblems({ ...ok, role: "superadmin" }, "longenough")).toContain("Choose your role.");
   });
@@ -501,7 +501,7 @@ describe("defense requests", () => {
 });
 
 describe("starting a defense", () => {
-  it("blocks ratings until the Chair or Coordinator starts the defense", async () => {
+  it("blocks ratings until the Chair or Program Chair starts the defense", async () => {
     const { applyScore } = await import("../store");
     const { canScore, canStartDefense } = await import("../permissions");
     const b = state().bundles["sess-g7-proposal"];

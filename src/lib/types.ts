@@ -18,7 +18,7 @@ export interface User {
   show_in_lists?: boolean;
 }
 
-/** A sign-in account as the Coordinator sees it. */
+/** A sign-in account as the Program Chair sees it. */
 export interface Account extends User {
   is_active: boolean;
   created_at: string | null;
@@ -72,7 +72,7 @@ export interface DefenseSession {
   is_locked: boolean;
   locked_at: string | null;
   chair_signature_hash: string | null;
-  /** Set when the Defense Chair or Coordinator starts the defense; ratings are allowed only after this. */
+  /** Set when the Defense Chair or Program Chair starts the defense; ratings are allowed only after this. */
   started_at?: string | null;
   started_by?: string | null;
   /** Shared timer controlled by the Defense Chair (see lib/timer.ts). */
@@ -226,7 +226,7 @@ export const SEVERITY_LABEL: Record<CommentSeverity, string> = {
 
 export const ROLE_LABEL: Record<UserRole, string> = {
   superadmin: "Super Admin",
-  admin: "Capstone Coordinator",
+  admin: "Program Chair",
   chair: "Defense Chair",
   panelist: "Panel Member",
   secretary: "Defense Secretary",
@@ -235,7 +235,7 @@ export const ROLE_LABEL: Record<UserRole, string> = {
 };
 
 // ---------------------------------------------------------------------------
-// Group self-registration (public /register page → Coordinator review)
+// Group self-registration (public /register page → Program Chair review)
 // ---------------------------------------------------------------------------
 export type RegistrationStatus = "pending" | "scheduled" | "rejected";
 
@@ -258,7 +258,7 @@ export interface RegistrationInput {
   password: string;
   /** Storage path of the uploaded endorsement (digital or scanned copy). */
   endorsement_path: string;
-  /** Proposed panel and secretary; the Coordinator confirms or changes them when scheduling. */
+  /** Proposed panel and secretary; the Program Chair confirms or changes them when scheduling. */
   proposed_chair_id: string | null;
   proposed_member_ids: string[];
   proposed_secretary_id: string | null;
@@ -313,7 +313,7 @@ export interface RegistrationFormInfo {
   open: boolean;
   valid: boolean;
   advisers: { id: string; full_name: string }[];
-  /** Secretaries (and Coordinators) the group may propose as Defense Secretary. */
+  /** Secretaries (and Program Chairs) the group may propose as Defense Secretary. */
   secretaries?: { id: string; full_name: string }[];
 }
 

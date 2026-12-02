@@ -1,5 +1,5 @@
 /**
- * Coordinator (admin) operations as pure state transforms. These mirror the SQL in
+ * Program Chair (admin) operations as pure state transforms. These mirror the SQL in
  * migrations/20261124000000_admin_scheduling_rubric.sql:
  *  - scheduling snapshots the active rubric into the session
  *  - criteria in use by any session are copy-on-write (retire + new version)
@@ -18,10 +18,10 @@ import { uid } from "./utils";
 export const DEFENSE_SLOT_MINUTES = 120;
 export const FACULTY_ROLES: User["role"][] = ["chair", "panelist", "adviser", "admin", "superadmin"];
 
-/** Coordinator or Super Admin: may run the console. */
+/** Program Chair or Super Admin: may run the console. */
 export const isAdminRole = (role: User["role"]) => role === "admin" || role === "superadmin";
 
-/** Roles this person may hand out. Only the Super Admin can create Coordinators or other Super Admins. */
+/** Roles this person may hand out. Only the Super Admin can create Program Chairs or other Super Admins. */
 export function assignableRoles(actor: Pick<User, "role">): User["role"][] {
   const all: User["role"][] = ["superadmin", "admin", "chair", "panelist", "secretary", "adviser", "student"];
   return actor.role === "superadmin" ? all : all.filter((r) => !isAdminRole(r));
@@ -357,7 +357,7 @@ export function validateSchedule(draft: ScheduleDraft, state: State, users: User
     else if (dup && dup.session.verdict !== "re_defense") warn(`This project already completed its ${STAGE_LABEL[draft.stage]} (${VERDICT_LABEL[dup.session.verdict!]}).`);
   }
 
-  // Double-booking is only a warning: the Coordinator decides.
+  // Double-booking is only a warning: the Program Chair decides.
   const conflict = warn;
 
   // conflicts with other sessions
@@ -567,9 +567,9 @@ export function accountChangeProblem(
   if (change.role && change.role !== target.role) {
     if (self && isAdminRole(target.role)) return "You cannot change your own administrator role.";
     if (actor.role !== "superadmin" && (isAdminRole(change.role) || isAdminRole(target.role)))
-      return "Only the Super Admin can give or remove Coordinator access.";
+      return "Only the Super Admin can give or remove Program Chair access.";
   }
-  if (change.active !== undefined && !canManageAccount(actor, target)) return "Only the Super Admin can manage Coordinator accounts.";
+  if (change.active !== undefined && !canManageAccount(actor, target)) return "Only the Super Admin can manage Program Chair accounts.";
   return null;
 }
 
@@ -700,14 +700,14 @@ export function endorsementFileProblem(file: { name: string; type: string; size:
   return null;
 }
 
-/** Whether the Coordinator may schedule a registration (its adviser has verified the endorsement). */
+/** Whether the Program Chair may schedule a registration (its adviser has verified the endorsement). */
 export const endorsementCleared = (r: Pick<GroupRegistration, "endorsement_status">) =>
   r.endorsement_status === "verified" || r.endorsement_status === "none";
 
 // ---------------------------------------------------------------------------
 // Faculty self sign-up
 // ---------------------------------------------------------------------------
-/** Roles faculty may choose for themselves (never Coordinator or Super Admin). */
+/** Roles faculty may choose for themselves (never Program Chair or Super Admin). */
 export const FACULTY_SIGNUP_ROLES: User["role"][] = ["panelist", "chair", "secretary", "adviser"];
 export const MIN_PASSWORD = 8;
 

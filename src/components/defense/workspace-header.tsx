@@ -13,7 +13,7 @@ import { fmtDateTime } from "@/lib/utils";
 
 export function WorkspaceHeader({ bundle, order, userById, canControlTimer = false, onTimer }: {
   bundle: SessionBundle; order: string[]; userById: (id: string) => User | undefined;
-  /** Defense Chair (or Coordinator) controls the shared timer. */
+  /** Defense Chair (or Program Chair) controls the shared timer. */
   canControlTimer?: boolean;
   onTimer?: (action: TimerAction, phases?: TimerPhase[]) => Promise<void> | void;
 }) {

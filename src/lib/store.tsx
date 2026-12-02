@@ -25,7 +25,7 @@ const STORAGE_KEY = "cdms-demo-state-v3";
 
 export interface State {
   bundles: Record<string, SessionBundle>;
-  /** Rubric templates edited by the Coordinator (sessions hold frozen snapshots). */
+  /** Rubric templates edited by the Program Chair (sessions hold frozen snapshots). */
   rubric: RubricCriterion[];
   /** Group/individual final-grade blend per stage (sessions hold frozen copies). */
   grading: Record<DefenseStage, StageBlend>;
@@ -66,9 +66,9 @@ export interface StoreOps {
   setScore(sessionId: string, assignmentId: string, criterionId: string, studentId: string | null, score: number): void;
   submitEvaluation(sessionId: string, assignmentId: string): Promise<void>;
   finalize(sessionId: string, verdict: Verdict): Promise<void>;
-  /** Defense Chair or Coordinator: allow the panel to start entering ratings. */
+  /** Defense Chair or Program Chair: allow the panel to start entering ratings. */
   startDefense(sessionId: string): Promise<void>;
-  /** Defense Chair (or Coordinator): control the shared timer, or change its parts. */
+  /** Defense Chair (or Program Chair): control the shared timer, or change its parts. */
   timerAction(sessionId: string, action: TimerAction, phases?: TimerPhase[]): Promise<void>;
   addComment(sessionId: string, c: NewComment): Promise<void>;
   /** Panel member: upload a PDF/Word file to attach to a comment; returns its storage path. */
@@ -105,7 +105,7 @@ export interface StoreOps {
   /** Public (signed-out) group registration. */
   registrationInfo(code: string): Promise<RegistrationFormInfo>;
   submitRegistration(code: string, input: RegistrationInput): Promise<void>;
-  /** Coordinator review of registrations. */
+  /** Program Chair review of registrations. */
   listRegistrations(): Promise<GroupRegistration[]>;
   getRegistrationSettings(): Promise<RegistrationSettings>;
   saveRegistrationSettings(settings: RegistrationSettings): Promise<void>;
@@ -115,15 +115,15 @@ export interface StoreOps {
   uploadRegistrationManuscript(file: File): Promise<string>;
   /** Public registration page: upload the endorsement (PDF/JPG/PNG); returns its storage path. */
   uploadEndorsement(file: File): Promise<string>;
-  /** A viewable link for a stored endorsement (Coordinator or the named adviser only). */
+  /** A viewable link for a stored endorsement (Program Chair or the named adviser only). */
   endorsementLink(path: string): Promise<string>;
   /** Registrations that name the signed-in user as adviser. */
   listMyAdviseeRegistrations(): Promise<GroupRegistration[]>;
   /** The named adviser verifies or returns a group's endorsement (returning needs a comment). */
   reviewEndorsement(id: string, verified: boolean, note: string): Promise<void>;
-  /** A registration's history with every reviewer's comment (Coordinator or its adviser). */
+  /** A registration's history with every reviewer's comment (Program Chair or its adviser). */
   listRegistrationEvents(id: string): Promise<RegistrationEvent[]>;
-  /** Coordinator: ask for a new endorsement, reject, reopen or comment — always with a comment. */
+  /** Program Chair: ask for a new endorsement, reject, reopen or comment — always with a comment. */
   coordinatorRegistrationAction(id: string, action: "returned" | "rejected" | "reopened" | "comment" | "verified", message: string): Promise<void>;
   /** Public: the group checks its registration with the authorized member's email and group password. */
   groupRegistrationStatus(email: string, password: string): Promise<GroupRegistrationView>;
@@ -275,10 +275,10 @@ function demoGroupSignupMember(s: State, code: string, email: string, studentNum
     const member = bundle.members.find((m) => (m.email ?? "").toLowerCase() === e && m.student_number.trim().toLowerCase() === n);
     if (!member) continue;
     const holder = groupAccountHolder(bundle.members);
-    if (holder) throw new Error(`Your group already has its account (held by ${holder.student_name}). Use that account, or ask the Coordinator.`);
+    if (holder) throw new Error(`Your group already has its account (held by ${holder.student_name}). Use that account, or ask the Program Chair.`);
     return { bundle, member };
   }
-  throw new Error("No group member matches that email and student number. Check them with your Coordinator.");
+  throw new Error("No group member matches that email and student number. Check them with your Program Chair.");
 }
 
 function mapMembers(s: State, projectId: string, fn: (ms: ProjectMember[]) => ProjectMember[]): State {
@@ -445,7 +445,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const problems = accountProblems(input, s.accounts);
         if (problems.length) throw new Error(problems.join(" "));
         const actor = s.accounts.find((a) => a.id === s.currentUserId);
-        if (!actor || !assignableRoles(actor).includes(input.role)) throw new Error("Only the Super Admin can create Coordinator accounts.");
+        if (!actor || !assignableRoles(actor).includes(input.role)) throw new Error("Only the Super Admin can create Program Chair accounts.");
         const account: Account = {
           id: uid("u"), email: input.email.trim().toLowerCase(), full_name: input.full_name.trim(), role: input.role,
           department: input.department.trim() || null, is_active: true, created_at: new Date().toISOString(), last_sign_in_at: null,
@@ -458,7 +458,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const target = s.accounts.find((a) => a.id === id);
         if (!target) throw new Error("Account not found.");
         const actor = s.accounts.find((a) => a.id === s.currentUserId)!;
-        if (!canManageAccount(actor, target)) throw new Error("Only the Super Admin can manage Coordinator accounts.");
+        if (!canManageAccount(actor, target)) throw new Error("Only the Super Admin can manage Program Chair accounts.");
         const problem = accountChangeProblem(actor, target, { role: patch.role });
         if (problem) throw new Error(problem);
         const bundles = patch.full_name
@@ -472,7 +472,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const target = s.accounts.find((a) => a.id === id);
         if (!target) throw new Error("Account not found.");
         const actor = s.accounts.find((a) => a.id === s.currentUserId)!;
-        if (!canManageAccount(actor, target)) throw new Error("Only the Super Admin can manage Coordinator accounts.");
+        if (!canManageAccount(actor, target)) throw new Error("Only the Super Admin can manage Program Chair accounts.");
         const problem = emailChangeProblem(email, id, s.accounts);
         if (problem) throw new Error(problem);
         const e = email.trim().toLowerCase();
@@ -486,7 +486,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         if (!target) throw new Error("Account not found.");
         if (id === s.currentUserId) throw new Error("You cannot delete your own account.");
         const actor = s.accounts.find((a) => a.id === s.currentUserId)!;
-        if (!canManageAccount(actor, target)) throw new Error("Only the Super Admin can manage Coordinator accounts.");
+        if (!canManageAccount(actor, target)) throw new Error("Only the Super Admin can manage Program Chair accounts.");
         const problem = accountDeleteProblem(id, Object.values(s.bundles));
         if (problem) throw new Error(problem);
         const bundles = Object.fromEntries(Object.entries(s.bundles).map(([k, b]) =>
@@ -498,7 +498,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const target = s.accounts.find((a) => a.id === id);
         if (!target) throw new Error("Account not found.");
         const actor = s.accounts.find((a) => a.id === s.currentUserId)!;
-        if (!canManageAccount(actor, target)) throw new Error("Only the Super Admin can manage Coordinator accounts.");
+        if (!canManageAccount(actor, target)) throw new Error("Only the Super Admin can manage Program Chair accounts.");
         return generateTempPassword();
       },
       async setAccountActive(id, active) {
@@ -648,7 +648,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       async coordinatorRegistrationAction(id, action, message) {
         const s = stateRef.current;
         const me = s.accounts.find((a) => a.id === s.currentUserId);
-        if (!me || !isAdminRole(me.role)) throw new Error("Only the Capstone Coordinator can do this.");
+        if (!me || !isAdminRole(me.role)) throw new Error("Only the Program Chair can do this.");
         const r = s.registrations.find((x) => x.id === id);
         if (!r) throw new Error("Registration not found.");
         const msg = message.trim();
@@ -833,7 +833,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const b = Object.values(s.bundles).find((x) => x.project.id === input.project_id);
         if (!b || !b.members.some((m) => m.user_id === s.currentUserId)) throw new Error("Only your group's account can request its defense.");
         if (s.defenseRequests.some((r) => r.project_id === input.project_id && r.status === "pending")) {
-          throw new Error("Your group already has a pending request. Wait for the Coordinator, or cancel it first.");
+          throw new Error("Your group already has a pending request. Wait for the Program Chair, or cancel it first.");
         }
         const missing = defenseRequestChecklist(input, b.project.adviser_id).filter((c) => !c.ok);
         if (missing.length) throw new Error(`Not ready: ${missing.map((c) => c.label).join("; ")}.`);

@@ -62,7 +62,7 @@ export default function GroupSignupPage() {
         <Card>
           <CardContent className="space-y-2 p-6 text-center text-sm">
             <p className="font-semibold">Group account sign-up is closed right now.</p>
-            <p className="text-muted-foreground">Ask your Capstone Coordinator when it opens, or ask them to create your group account.</p>
+            <p className="text-muted-foreground">Ask your Program Chair when it opens, or ask them to create your group account.</p>
             <Link href="/login" className="text-xs text-primary hover:underline">Already have an account? Sign in</Link>
           </CardContent>
         </Card>
@@ -82,12 +82,12 @@ export default function GroupSignupPage() {
               void run(async () => {
                 const i = await ops.groupSignupInfo(code);
                 if (!i.open) { setClosed(true); return; }
-                if (!i.valid) throw new Error("That code is not correct. Ask your Capstone Coordinator for the group account sign-up code.");
+                if (!i.valid) throw new Error("That code is not correct. Ask your Program Chair for the group account sign-up code.");
                 setStep("identify");
               });
             }}>
               <div className="space-y-1">
-                <Label htmlFor="gs-code">Enter the code from your Capstone Coordinator</Label>
+                <Label htmlFor="gs-code">Enter the code from your Program Chair</Label>
                 <Input id="gs-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoFocus placeholder="e.g. GRP-7KQ4-M2XP" />
               </div>
               <Button type="submit" className="w-full" disabled={busy || !code.trim()}><KeyRound /> {busy ? "Checking…" : "Continue"}</Button>
@@ -112,7 +112,7 @@ export default function GroupSignupPage() {
               });
             }}>
               <p className="text-xs text-muted-foreground">
-                Enter your email and student number exactly as your group gave them to the Coordinator. You become the group&apos;s
+                Enter your email and student number exactly as your group gave them to the Program Chair. You become the group&apos;s
                 authorized member and sign in with this email.
               </p>
               <div className="space-y-1">

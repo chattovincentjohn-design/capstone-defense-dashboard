@@ -98,7 +98,7 @@ export default function RegisterPage() {
     try {
       const i = await ops.registrationInfo(code);
       if (!i.open) { setClosed(true); return; }
-      if (!i.valid) { setCodeError("That code is not correct. Ask your Capstone Coordinator for the group registration code."); return; }
+      if (!i.valid) { setCodeError("That code is not correct. Ask your Program Chair for the group registration code."); return; }
       setInfo(i);
     } catch (err) {
       setCodeError(errorText(err));
@@ -148,16 +148,16 @@ export default function RegisterPage() {
             <p className="flex items-center gap-2 text-base font-semibold text-success"><CheckCircle2 className="size-5" /> Registration received</p>
             <div role="status" className="rounded-md border-2 border-warning bg-warning/15 p-3 text-center">
               <p className="text-base font-bold uppercase tracking-wide text-warning">Ask your adviser to verify your defense</p>
-              <p className="mt-1 text-xs text-muted-foreground">Your capstone adviser{info?.advisers.find((x) => x.id === done.adviser_id) ? <> (<b>{info.advisers.find((x) => x.id === done.adviser_id)!.full_name}</b>)</> : null} must sign in to CDEMS and verify your endorsement before the Coordinator can schedule your defense.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Your capstone adviser{info?.advisers.find((x) => x.id === done.adviser_id) ? <> (<b>{info.advisers.find((x) => x.id === done.adviser_id)!.full_name}</b>)</> : null} must sign in to CDEMS and verify your endorsement before the Program Chair can schedule your defense.</p>
             </div>
             <p><span className="text-muted-foreground">Group:</span> {done.group_label} · {done.title}</p>
             <p><span className="text-muted-foreground">Members:</span> {done.members.map((m) => m.student_name).join(", ")}</p>
             <p><span className="text-muted-foreground">Group account:</span> {done.members[done.authorized_index]?.student_name} ({done.members[done.authorized_index]?.email})</p>
             <p><span className="text-muted-foreground">Endorsement:</span> uploaded · waiting for your adviser to verify it in CDEMS</p>
             <p className="text-muted-foreground">
-              Your adviser verifies the endorsement first; then the Capstone Coordinator reviews the registration and schedules your defense. Once scheduled, the group account signs in
+              Your adviser verifies the endorsement first; then the Program Chair reviews the registration and schedules your defense. Once scheduled, the group account signs in
               with that email and the password you chose, and can see the whole group&apos;s defense, grades and revisions.
-              If you made a mistake, contact the Coordinator instead of submitting again.
+              If you made a mistake, contact the Program Chair instead of submitting again.
             </p>
             <p className="text-muted-foreground">
               Follow your registration, read comments and re-upload the endorsement if asked at{" "}
@@ -185,7 +185,7 @@ export default function RegisterPage() {
         <Card>
           <CardContent className="space-y-2 p-6 text-center text-sm">
             <p className="font-semibold">Group registration is closed right now.</p>
-            <p className="text-muted-foreground">Ask your Capstone Coordinator when it opens.</p>
+            <p className="text-muted-foreground">Ask your Program Chair when it opens.</p>
             <Link href="/login" className="text-xs text-primary hover:underline">Faculty and students: sign in</Link>
             <p className="text-xs"><Link href="/register/status" className="text-primary hover:underline">Already registered? Check your registration status</Link></p>
           </CardContent>
@@ -203,7 +203,7 @@ export default function RegisterPage() {
           <CardContent>
             <form onSubmit={checkCode} className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="reg-code">Enter the code from your Capstone Coordinator</Label>
+                <Label htmlFor="reg-code">Enter the code from your Program Chair</Label>
                 <Input id="reg-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoFocus placeholder="e.g. SCS-2026" />
               </div>
               <Button type="submit" className="w-full" disabled={checking || !code.trim()}>
@@ -256,7 +256,7 @@ export default function RegisterPage() {
             <div className="space-y-2 rounded-md border bg-background/40 p-3 sm:col-span-2">
               <p className="text-sm font-medium">Proposed panel and Defense Secretary</p>
               <p className="text-[11px] text-muted-foreground">
-                Suggest who will evaluate your defense. The Capstone Coordinator confirms or changes them when scheduling. Your adviser is not listed.
+                Suggest who will evaluate your defense. The Program Chair confirms or changes them when scheduling. Your adviser is not listed.
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
@@ -361,7 +361,7 @@ export default function RegisterPage() {
           <CardContent className="space-y-3">
             <p className="text-xs text-muted-foreground">
               Upload a digital or scanned copy of your <b>signed endorsement</b>. Required: your capstone adviser checks it in CDEMS
-              before the Coordinator can schedule your defense.
+              before the Program Chair can schedule your defense.
             </p>
             <label htmlFor="r-endorse" className={`flex cursor-pointer items-center gap-3 rounded-md border border-dashed p-3 text-sm hover:bg-accent/40 ${attempted && endorsementFileProblem(endorsement) ? "border-destructive" : ""}`}>
               {endorsement ? <FileCheck2 className="size-5 shrink-0 text-success" /> : <Upload className="size-5 shrink-0 text-muted-foreground" />}

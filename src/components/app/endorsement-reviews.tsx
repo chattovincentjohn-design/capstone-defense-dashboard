@@ -40,7 +40,7 @@ export function EndorsementReviews() {
     setBusy(r.id); setNotice(null);
     try {
       await ops.reviewEndorsement(r.id, verified, text);
-      setNotice({ ok: true, text: verified ? `${r.group_label}'s endorsement is verified. The Coordinator can now schedule them.` : `${r.group_label}'s endorsement was returned.` });
+      setNotice({ ok: true, text: verified ? `${r.group_label}'s endorsement is verified. The Program Chair can now schedule them.` : `${r.group_label}'s endorsement was returned.` });
       setNotes((n) => ({ ...n, [r.id]: "" }));
       await reload();
       setTick((t) => t + 1);
@@ -57,7 +57,7 @@ export function EndorsementReviews() {
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           These groups named you as their capstone adviser and uploaded an endorsement. Check that it is the one you signed.
-          The Coordinator can schedule a group only after you verify it. If something is wrong, write what to fix and return it:
+          The Program Chair can schedule a group only after you verify it. If something is wrong, write what to fix and return it:
           the group uploads a corrected one.
         </p>
         {notice && <p role={notice.ok ? "status" : "alert"} className={notice.ok ? "text-sm text-success" : "text-sm text-destructive"}>{notice.text}</p>}

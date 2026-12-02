@@ -157,7 +157,7 @@ export async function listVisibleSessionIds(sb: SupabaseClient) {
 }
 
 // ---------------------------------------------------------------------------
-// Admin / Capstone Coordinator
+// Admin / Program Chair
 // ---------------------------------------------------------------------------
 export interface ScheduleInput {
   project_id: string;

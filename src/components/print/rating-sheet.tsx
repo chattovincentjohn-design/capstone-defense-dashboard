@@ -14,14 +14,14 @@ export function RatingSheet({ bundle, viewer, userById }: { bundle: SessionBundl
   const { group, individual } = splitCriteria(bundle.criteria);
   const name = (fid: string) => userById(fid)?.full_name ?? "";
   const chair = bundle.assignments.find((a) => a.panel_role === "chair");
-  // Score columns: panel members as "Panel 1, 2…" (a Coordinator as "Capstone Coordinator"), then the Chair last.
+  // Score columns: panel members as "Panel 1, 2…" (a Program Chair as "Program Chair"), then the Chair last.
   const isCoordinator = (fid: string) => ["admin", "superadmin"].includes(userById(fid)?.role ?? "");
   const cols = [...c.panel.filter((p) => p.assignment.panel_role !== "chair"), ...c.panel.filter((p) => p.assignment.panel_role === "chair")];
   const panelNo = new Map(cols.filter((p) => p.assignment.panel_role !== "chair" && !isCoordinator(p.assignment.faculty_id))
     .map((p, i) => [p.assignment.id, i + 1]));
   const columnLabel = (p: (typeof cols)[number]) =>
     p.assignment.panel_role === "chair" ? "Chair"
-      : isCoordinator(p.assignment.faculty_id) ? "Capstone Coordinator" : `Panel ${panelNo.get(p.assignment.id)}`;
+      : isCoordinator(p.assignment.faculty_id) ? "Program Chair" : `Panel ${panelNo.get(p.assignment.id)}`;
 
   return (
     <PrintShell sessionId={session.id} draft={!session.is_locked}>
