@@ -229,7 +229,7 @@ export function ScheduleForm({ state, users, editing, prefill, request, busy = f
             {slots && (
               <div className="space-y-1">
                 <p className="text-[11px] text-muted-foreground">
-                  {slots.length ? "No conflict for the chosen panel, secretary and room (weekdays, 8 AM–3 PM). Click one:" : "No free time found in the next 30 days. Try another panel or room."}
+                  {slots.length ? "No conflict for the chosen panel, secretary and room (weekdays, 9 AM–4 PM). Click one:" : "No free time found in the next 30 days. Try another panel or room."}
                 </p>
                 <div className="flex flex-wrap gap-1">
                   {slots.map((t) => (

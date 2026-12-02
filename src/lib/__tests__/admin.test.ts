@@ -76,10 +76,11 @@ describe("validateSchedule", () => {
     const slots = suggestFreeSlots({ chairId: "u-ramos", memberIds: ["u-diaz"], secretaryId: "u-sec", room: "" }, s,
       { from: new Date("2026-11-22T04:00:00Z"), count: 20 });
     const firstDay = slots.filter((t) => t.startsWith("2026-11-23"));
-    // 08:00 PHT (00:00Z) is within 2 h of 09:00; 11:00 (03:00Z) is free; 13:30 (05:30Z) is taken
+    // 09:00 PHT is taken; 11:00 (03:00Z) is free; 13:30 (05:30Z) is taken; nothing before 09:00
     expect(firstDay).toContain("2026-11-23T03:00:00.000Z");
-    expect(firstDay).not.toContain("2026-11-23T00:00:00.000Z");
+    expect(firstDay).not.toContain("2026-11-23T01:00:00.000Z");
     expect(firstDay).not.toContain("2026-11-23T05:30:00.000Z");
+    expect(slots.every((t) => { const h = new Date(new Date(t).getTime() + 8 * 3600_000).getUTCHours(); return h >= 9 && h <= 16; })).toBe(true);
     expect(slots.every((t) => ![0, 6].includes(new Date(new Date(t).getTime() + 8 * 3600_000).getUTCDay()))).toBe(true);
   });
   it("prevents removing a panelist who already scored", () => {

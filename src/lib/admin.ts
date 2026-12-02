@@ -240,7 +240,7 @@ export function parseMembers(text: string) {
 const overlaps = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) < DEFENSE_SLOT_MINUTES * 60_000;
 
 /**
- * The next free start times (campus time) for a defense: weekdays, 8:00 AM to 3:00 PM on the half hour,
+ * The next free start times (campus time) for a defense: weekdays, 9:00 AM to 4:00 PM on the half hour,
  * where none of the chosen people (Chair, members, secretary) and not the room has another open defense
  * within a defense slot. Returns ISO times; the session being edited is ignored.
  */
@@ -265,7 +265,7 @@ export function suggestFreeSlots(
     const day = startDay + d * 86_400_000;
     const weekday = new Date(day + 8 * 3600_000).getUTCDay();
     if (weekday === 0 || weekday === 6) continue;
-    for (let m = 8 * 60; m <= 15 * 60 && out.length < count; m += 30) {
+    for (let m = 9 * 60; m <= 16 * 60 && out.length < count; m += 30) {
       const t = day + m * 60_000;
       if (busy.every((b) => Math.abs(b - t) >= DEFENSE_SLOT_MINUTES * 60_000)) {
         out.push(new Date(t).toISOString());
