@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DefenseCalendar, useScheduleView, ViewSwitch } from "@/components/app/defense-calendar";
-import { endorsementCleared, gradesCsv, manuscriptPartLabel, sortedManuscriptParts, sessionHasScores, type ScheduleDraft } from "@/lib/admin";
+import { endorsementCleared, scheduleConflicts, gradesCsv, manuscriptPartLabel, sortedManuscriptParts, sessionHasScores, type ScheduleDraft } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import { STAGE_LABEL, VERDICT_LABEL, type DefenseRequest, type GroupRegistration, type SessionBundle } from "@/lib/types";
 import { fmtDateTime, TIME_ZONE } from "@/lib/utils";
@@ -40,6 +40,7 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
   const byDay = new Map<string, SessionBundle[]>();
   sessions.forEach((b) => byDay.set(dayKey(b.session.scheduled_at), [...(byDay.get(dayKey(b.session.scheduled_at)) ?? []), b]));
   const locked = sessions.filter((b) => b.session.is_locked);
+  const conflicts = scheduleConflicts(sessions, users);
   const name = (id: string | null | undefined) => users.find((u) => u.id === id)?.full_name ?? "—";
   const surname = (id: string) => name(id).split(" ").slice(-1)[0];
 
@@ -245,6 +246,9 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
                         <p><span className="text-muted-foreground">Secretary:</span> {name(b.session.secretary_id)}</p>
                       </td>
                       <td className="px-2 py-2.5">
+                        {conflicts.has(b.session.id) && (
+                          <Badge variant="destructive" className="mb-1" title={conflicts.get(b.session.id)!.join("; ")}>⚠ Conflict</Badge>
+                        )}
                         {b.session.is_locked ? (
                           <Badge variant="success"><Lock className="size-3" /> {VERDICT_LABEL[b.session.verdict!]}</Badge>
                         ) : hasScores ? (

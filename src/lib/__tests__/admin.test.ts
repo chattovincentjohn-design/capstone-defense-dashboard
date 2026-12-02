@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { consolidate } from "../grading";
 import { resolveViewer } from "../permissions";
 import {
-  accountChangeProblem, commentFileProblem, suggestFreeSlots, chapterRange, manuscriptPartLabel, missingChapters, sortedManuscriptParts, REQUIRED_CHAPTERS, endorsementCleared, endorsementFileProblem, accountDeleteProblem, defenseRequestChecklist, defenseRequestReady, manuscriptFileProblem, accountProblems, emailChangeProblem, facultySignupProblems, cleanRegistration, codeMatches, generateRegistrationCode, membersToText, registrationProblems, assignableRoles, canManageAccount, assignmentHasScores, gradeVisibleMembers, groupScoringStarted, memberProblems, parseMembers, generateTempPassword, isRubricSyncable, sessionHasScores,
+  accountChangeProblem, commentFileProblem, suggestFreeSlots, scheduleConflicts, chapterRange, manuscriptPartLabel, missingChapters, sortedManuscriptParts, REQUIRED_CHAPTERS, endorsementCleared, endorsementFileProblem, accountDeleteProblem, defenseRequestChecklist, defenseRequestReady, manuscriptFileProblem, accountProblems, emailChangeProblem, facultySignupProblems, cleanRegistration, codeMatches, generateRegistrationCode, membersToText, registrationProblems, assignableRoles, canManageAccount, assignmentHasScores, gradeVisibleMembers, groupScoringStarted, memberProblems, parseMembers, generateTempPassword, isRubricSyncable, sessionHasScores,
   activeRubric, blendProblems, deleteScheduledSession, fromManilaInput, gradesCsv, rubricProblems, saveStageRubric,
   scheduleSession, toManilaInput, updateScheduledSession, validateSchedule, type ScheduleDraft,
 } from "../admin";
@@ -82,6 +82,14 @@ describe("validateSchedule", () => {
     expect(firstDay).not.toContain("2026-11-23T05:30:00.000Z");
     expect(slots.every((t) => { const h = new Date(new Date(t).getTime() + 8 * 3600_000).getUTCHours(); return h >= 9 && h <= 16; })).toBe(true);
     expect(slots.every((t) => ![0, 6].includes(new Date(new Date(t).getTime() + 8 * 3600_000).getUTCDay()))).toBe(true);
+  });
+  it("lists schedule conflicts for the calendar", () => {
+    const s = state();
+    const b = s.bundles["sess-g7-proposal"];
+    s.bundles["sess-g7-proposal"] = { ...b, session: { ...b.session, scheduled_at: s.bundles["sess-g4-final"].session.scheduled_at } };
+    const c = scheduleConflicts(Object.values(s.bundles), USERS);
+    expect(c.get("sess-g7-proposal")!.join(" ")).toMatch(/also at Group 4/);
+    expect(scheduleConflicts(Object.values(state().bundles), USERS).size).toBe(0);
   });
   it("prevents removing a panelist who already scored", () => {
     const s = state();

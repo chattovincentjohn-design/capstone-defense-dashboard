@@ -1,10 +1,12 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { STAGE_LABEL, type SessionBundle } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { scheduleConflicts } from "@/lib/admin";
+import { useStore } from "@/lib/store";
 
 /** Campus time (UTC+8, no daylight saving). */
 const MANILA_MS = 8 * 3600_000;
@@ -32,6 +34,9 @@ function tone(b: SessionBundle) {
  * Opens on the month of the next upcoming defense, or the current month.
  */
 export function DefenseCalendar({ sessions }: { sessions: SessionBundle[] }) {
+  const { users, state } = useStore();
+  // Conflicts are judged against every defense CDEMS can see, not only the ones shown.
+  const conflicts = React.useMemo(() => scheduleConflicts(Object.values(state.bundles), users), [state.bundles, users]);
   const byDay = React.useMemo(() => {
     const m = new Map<string, SessionBundle[]>();
     [...sessions].sort((a, b) => a.session.scheduled_at.localeCompare(b.session.scheduled_at))
@@ -71,6 +76,7 @@ export function DefenseCalendar({ sessions }: { sessions: SessionBundle[] }) {
           <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm bg-primary/60" /> Scheduled</span>
           <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm bg-warning/60" /> In progress</span>
           <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm bg-success/60" /> Done (locked)</span>
+          <span className="flex items-center gap-1 text-destructive"><AlertTriangle className="size-3" /> Conflict</span>
           <Button size="sm" variant="ghost" onClick={goToday}>Today</Button>
         </div>
       </div>
@@ -95,8 +101,10 @@ export function DefenseCalendar({ sessions }: { sessions: SessionBundle[] }) {
                   {list.map((b) => (
                     <li key={b.session.id}>
                       <Link href={`/defense/${b.session.id}`}
-                        title={`${b.project.group_label}: ${b.project.title}\n${STAGE_LABEL[b.session.stage]} · ${timeLabel(b.session.scheduled_at)} · ${b.session.room_or_link ?? ""}`}
-                        className={cn("block truncate rounded border px-1.5 py-1 leading-tight hover:opacity-80", tone(b))}>
+                        title={`${b.project.group_label}: ${b.project.title}\n${STAGE_LABEL[b.session.stage]} · ${timeLabel(b.session.scheduled_at)} · ${b.session.room_or_link ?? ""}${conflicts.has(b.session.id) ? `\nConflict: ${conflicts.get(b.session.id)!.join("; ")}` : ""}`}
+                        className={cn("block truncate rounded border px-1.5 py-1 leading-tight hover:opacity-80", tone(b),
+                          conflicts.has(b.session.id) && "border-2 border-destructive")}>
+                        {conflicts.has(b.session.id) && <AlertTriangle className="mr-0.5 inline size-3 text-destructive" aria-label="Schedule conflict" />}
                         <span className="font-semibold tabular-nums">{timeLabel(b.session.scheduled_at)}</span>{" "}
                         {b.project.group_label}
                         <span className="block truncate text-[10px] opacity-80">{STAGE_SHORT[b.session.stage]} · {b.session.room_or_link}</span>
@@ -123,6 +131,9 @@ export function DefenseCalendar({ sessions }: { sessions: SessionBundle[] }) {
                   <span className="block text-lg font-bold leading-none">{d.getUTCDate()}</span>
                 </span>
                 <span className="min-w-0">
+                  {conflicts.has(b.session.id) && (
+                    <span className="block text-[11px] font-semibold text-destructive">⚠ Conflict: {conflicts.get(b.session.id)!.join("; ")}</span>
+                  )}
                   <span className="block font-semibold">{timeLabel(b.session.scheduled_at)} · {b.project.group_label}</span>
                   <span className="block truncate text-xs opacity-80">{STAGE_LABEL[b.session.stage]} · {b.session.room_or_link}</span>
                 </span>

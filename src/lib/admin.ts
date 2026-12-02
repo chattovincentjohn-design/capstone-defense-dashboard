@@ -285,6 +285,29 @@ export function suggestFreeSlots(
   return out;
 }
 
+/**
+ * Open defenses that clash with another open defense (same room, panelist or secretary less than a
+ * defense slot apart). Returns session id → short reasons, for the calendar and the list.
+ */
+export function scheduleConflicts(bundles: SessionBundle[], users: Pick<User, "id" | "full_name">[]): Map<string, string[]> {
+  const open = bundles.filter((b) => !b.session.is_locked);
+  const name = (id: string) => users.find((u) => u.id === id)?.full_name ?? "Someone";
+  const out = new Map<string, string[]>();
+  for (const a of open) {
+    const people = new Set([a.session.secretary_id, ...a.assignments.map((x) => x.faculty_id)].filter((x): x is string => !!x));
+    for (const b of open) {
+      if (a === b || !overlaps(a.session.scheduled_at, b.session.scheduled_at)) continue;
+      const reasons: string[] = [];
+      const room = (a.session.room_or_link ?? "").trim().toLowerCase();
+      if (room && room === (b.session.room_or_link ?? "").trim().toLowerCase()) reasons.push(`same room as ${b.project.group_label}`);
+      const shared = [b.session.secretary_id, ...b.assignments.map((x) => x.faculty_id)].filter((x): x is string => !!x && people.has(x));
+      [...new Set(shared)].forEach((id) => reasons.push(`${name(id)} also at ${b.project.group_label}`));
+      if (reasons.length) out.set(a.session.id, [...(out.get(a.session.id) ?? []), ...reasons]);
+    }
+  }
+  return out;
+}
+
 export function validateSchedule(draft: ScheduleDraft, state: State, users: User[], now = new Date()): Issue[] {
   const issues: Issue[] = [];
   const err = (message: string) => issues.push({ level: "error", message });
