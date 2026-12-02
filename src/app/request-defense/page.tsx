@@ -27,6 +27,9 @@ const STATUS: Record<DefenseRequest["status"], { label: string; variant: "warnin
 };
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e));
 
+/** The "One PDF file" option (everything in one PDF) is hidden: groups upload one PDF per part. */
+const SHOW_SINGLE_PDF = false;
+
 export default function RequestDefensePage() {
   const { state, users, currentUser, ops } = useStore();
   const bundles = Object.values(state.bundles).filter((b) => b.members.some((m) => m.user_id === currentUser.id));
@@ -40,8 +43,8 @@ export default function RequestDefensePage() {
   const [when, setWhen] = React.useState("");
   const [fileNames, setFileNames] = React.useState<Record<string, string>>({});
   const [uploading, setUploading] = React.useState<string | null>(null);
-  /** "chapters": one PDF per chapter · "single": one PDF with all required chapters. */
-  const [mode, setMode] = React.useState<"chapters" | "single">("single");
+  /** "chapters": one PDF per part · "single": one PDF with everything (hidden: SHOW_SINGLE_PDF). */
+  const [mode, setMode] = React.useState<"chapters" | "single">("chapters");
   const [confirmAll, setConfirmAll] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -241,7 +244,7 @@ export default function RequestDefensePage() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <p className="text-sm font-medium">Manuscript: Preliminaries, {chapterRange(f.stage)} and Appendices <span className="text-destructive">*</span></p>
-                <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How to upload the manuscript">
+                {SHOW_SINGLE_PDF && <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How to upload the manuscript">
                   {([
                     ["single", "One PDF file", `Preliminaries, ${chapterRange(f.stage)} and Appendices in a single PDF`],
                     ["chapters", "One PDF per chapter", "A separate PDF for the Preliminaries, each chapter and the Appendices"],
@@ -252,8 +255,9 @@ export default function RequestDefensePage() {
                       <span className="block text-[11px] text-muted-foreground">{hint}</span>
                     </button>
                   ))}
-                </div>
+                </div>}
                 <p className="text-[11px] text-muted-foreground">
+                  Upload <b>one PDF for each part</b>: the Preliminaries, each chapter and the Appendices.{" "}
                   <b>PDF only</b> (up to {MAX_MANUSCRIPT_MB} MB per file). Word, image and other files are not accepted.
                   {f.stage === "title" ? " Title defense: Chapter 1." : f.stage === "proposal" ? " Proposal defense: Chapters 1–3." : " Final defense: Chapters 1–5."}
                 </p>
