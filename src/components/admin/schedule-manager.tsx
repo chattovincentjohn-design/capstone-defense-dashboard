@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { CalendarPlus, Download, ExternalLink, FileText, Lock, Pencil, Trash2, X } from "lucide-react";
+import { CalendarPlus, Download, ExternalLink, FileText, Lock, Pencil, Play, Trash2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,11 +19,14 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
   prefill?: GroupRegistration | null;
   onPrefillDone?: () => void;
 } = {}) {
-  const { state, users, ops } = useStore();
+  const { state, users, ops, error: storeError } = useStore();
   const [busy, setBusy] = React.useState(false);
   const [failure, setFailure] = React.useState<string | null>(null);
   const [mode, setMode] = React.useState<{ kind: "closed" } | { kind: "new" } | { kind: "edit"; id: string }>({ kind: "closed" });
   const [confirmDelete, setConfirmDelete] = React.useState<string | null>(null);
+  const [confirmStart, setConfirmStart] = React.useState<string | null>(null);
+  const [starting, setStarting] = React.useState<string | null>(null);
+  const [startedId, setStartedId] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const formRef = React.useRef<HTMLDivElement>(null);
   const [requests, setRequests] = React.useState<DefenseRequest[]>([]);
@@ -205,6 +208,14 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
       </div>
 
       {failure && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{failure}</p>}
+      {startedId && state.bundles[startedId] && (state.bundles[startedId].session.started_at ? (
+        <p role="status" className="rounded-md border border-success/40 bg-success/10 px-3 py-2 text-sm text-success">
+          {state.bundles[startedId].project.group_label}&apos;s defense has started. The panel can now enter ratings.{" "}
+          <Link className="underline" href={`/defense/${startedId}`}>Open it</Link>
+        </p>
+      ) : starting !== startedId && storeError ? (
+        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">Could not start: {storeError}</p>
+      ) : null)}
       {notice && <p role="status" className="rounded-md border border-success/40 bg-success/10 px-3 py-2 text-sm text-success">{notice}</p>}
 
       {view === "calendar" && <Card><CardContent className="p-4"><DefenseCalendar sessions={sessions} /></CardContent></Card>}
@@ -251,14 +262,29 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
                         )}
                         {b.session.is_locked ? (
                           <Badge variant="success"><Lock className="size-3" /> {VERDICT_LABEL[b.session.verdict!]}</Badge>
-                        ) : hasScores ? (
-                          <Badge variant="warning">In progress · {submitted}/{b.assignments.length}</Badge>
+                        ) : hasScores || b.session.started_at ? (
+                          <Badge variant="warning">{hasScores ? `In progress · ${submitted}/${b.assignments.length}` : "Started"}</Badge>
                         ) : (
                           <Badge variant="muted">Scheduled</Badge>
                         )}
                       </td>
                       <td className="px-4 py-2.5">
                         <div className="flex justify-end gap-1">
+                          {!b.session.is_locked && !b.session.started_at && (confirmStart === b.session.id ? (
+                            <span className="flex items-center gap-1">
+                              <Button size="sm" disabled={starting === b.session.id} onClick={async () => {
+                                setStarting(b.session.id);
+                                await ops.startDefense(b.session.id);
+                                setStarting(null);
+                                setConfirmStart(null);
+                                setStartedId(b.session.id);
+                              }}><Play /> {starting === b.session.id ? "Starting…" : "Start now"}</Button>
+                              <Button size="sm" variant="ghost" onClick={() => setConfirmStart(null)}>Cancel</Button>
+                            </span>
+                          ) : (
+                            <Button size="sm" variant="outline" className="h-8" title="Start the defense: the panel can then enter ratings. This cannot be undone."
+                              aria-label={`Start ${b.project.group_label} defense`} onClick={() => setConfirmStart(b.session.id)}><Play /> Start</Button>
+                          ))}
                           <Button asChild size="icon" variant="ghost" className="size-8" aria-label={`Open ${b.project.group_label} workspace`}>
                             <Link href={`/defense/${b.session.id}`}><ExternalLink /></Link>
                           </Button>
