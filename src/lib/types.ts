@@ -224,6 +224,18 @@ export const SEVERITY_LABEL: Record<CommentSeverity, string> = {
   suggestion: "Suggestion",
 };
 
+/** "Complete your ratings" reminder sent to a panel member. */
+export interface RatingReminder {
+  id: string;
+  session_id: string;
+  faculty_id: string;
+  sent_by: string | null;
+  sent_by_name: string;
+  message: string;
+  created_at: string;
+  seen_at: string | null;
+}
+
 export const ROLE_LABEL: Record<UserRole, string> = {
   superadmin: "Super Admin",
   admin: "Program Chair",

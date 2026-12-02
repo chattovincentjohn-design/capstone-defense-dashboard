@@ -16,7 +16,7 @@ import { resolveViewer, type Viewer } from "./permissions";
 import { signEvaluation, signFinalization } from "./signature";
 import type {
   AccessSettings, Account, AccountInput, EndorsementStatus, GroupRegistrationView, RegistrationEvent, DefenseMinutes, FacultySignupInput, GroupAccountActivation, GroupSignupInput, GroupSignupMatch, DefenseRequest, DefenseRequestInput, DefenseStage, GroupRegistration, MemberInput, ProjectMember, PanelComment, RegistrationFormInfo,
-  RegistrationInput, RegistrationSettings, RegistrationStatus, RubricCriterion, SessionBundle, StageBlend, User, Verdict,
+  RatingReminder, RegistrationInput, RegistrationSettings, RegistrationStatus, RubricCriterion, SessionBundle, StageBlend, User, Verdict,
 } from "./types";
 import { applyTimerAction, type TimerAction, type TimerPhase } from "./timer";
 import { uid } from "./utils";
@@ -39,6 +39,8 @@ export interface State {
   groupSignupSettings: AccessSettings;
   /** Demo only: defense requests (live mode loads these on demand). */
   defenseRequests: DefenseRequest[];
+  /** Demo only: "complete your ratings" reminders. */
+  reminders: RatingReminder[];
   currentUserId: string;
   hydrated: boolean;
 }
@@ -150,6 +152,11 @@ export interface StoreOps {
   rejectDefenseRequest(id: string): Promise<void>;
   /** After scheduling: marks the request done and makes its manuscript and abstract the project's. */
   completeDefenseRequest(id: string): Promise<void>;
+  /** Defense Chair / Program Chair: remind every other panel member who has not submitted. Returns how many. */
+  remindPanel(sessionId: string, message: string): Promise<number>;
+  /** The signed-in member's unread reminders. */
+  listMyReminders(): Promise<RatingReminder[]>;
+  dismissReminder(id: string): Promise<void>;
 }
 
 export interface StoreCtx {
@@ -160,6 +167,8 @@ export interface StoreCtx {
   ops: StoreOps;
   /** Last failed write, shown as a toast. */
   error: string | null;
+  /** Changes whenever reminders may have changed (live push). */
+  reminderVersion: number;
   clearError: () => void;
   /** Demo only. */
   setUser: (id: string) => void;
@@ -209,6 +218,7 @@ function initial(): State {
     facultySignupSettings: { is_open: true, access_code: "FAC-2026" },
     groupSignupSettings: { is_open: true, access_code: "GRP-2026" },
     defenseRequests: [],
+    reminders: [],
     currentUserId: "u-ramos",
     hydrated: false,
   };
@@ -309,7 +319,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         bundles: state.bundles, order: state.order, rubric: state.rubric, grading: state.grading,
         accounts: state.accounts, registrations: state.registrations, registrationSettings: state.registrationSettings,
         facultySignupSettings: state.facultySignupSettings, groupSignupSettings: state.groupSignupSettings,
-        defenseRequests: state.defenseRequests,
+        defenseRequests: state.defenseRequests, reminders: state.reminders,
         currentUserId: state.currentUserId,
       }));
     } catch { /* ignore */ }
@@ -864,6 +874,33 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
           [k, b.project.id === r.project_id ? { ...b, project: { ...b.project, manuscript_url: `storage:${r.manuscript_path}`, abstract: r.abstract, manuscript_chapters: r.chapter_paths ?? null } } : b]));
         replaceAll({ ...s, bundles, defenseRequests: s.defenseRequests.map((x) => (x.id === id ? { ...x, status: "scheduled" } : x)) });
       },
+      async remindPanel(sessionId, message) {
+        const s = stateRef.current;
+        const b = s.bundles[sessionId];
+        const me = s.accounts.find((a) => a.id === s.currentUserId);
+        if (!b || !me) throw new Error("Defense not found.");
+        const isChair = b.assignments.some((a) => a.faculty_id === me.id && a.panel_role === "chair");
+        if (!isChair && !isAdminRole(me.role)) throw new Error("Only the Defense Chair or the Program Chair can notify the panel.");
+        if (b.session.is_locked) throw new Error("This defense is already locked.");
+        const now = new Date().toISOString();
+        const fresh = b.assignments.filter((a) => !a.has_submitted && a.faculty_id !== me.id).map<RatingReminder>((a) => ({
+          id: uid("rem"), session_id: sessionId, faculty_id: a.faculty_id, sent_by: me.id, sent_by_name: me.full_name,
+          message: message.trim().slice(0, 500), created_at: now, seen_at: null,
+        }));
+        if (!fresh.length) throw new Error("Everyone else on the panel has already submitted.");
+        const old = (s.reminders ?? []).map((r) => (r.session_id === sessionId && !r.seen_at ? { ...r, seen_at: now } : r));
+        replaceAll({ ...s, reminders: [...old, ...fresh] });
+        return fresh.length;
+      },
+      async listMyReminders() {
+        const s = stateRef.current;
+        return (s.reminders ?? []).filter((r) => r.faculty_id === s.currentUserId && !r.seen_at
+          && !s.bundles[r.session_id]?.assignments.find((a) => a.faculty_id === r.faculty_id)?.has_submitted);
+      },
+      async dismissReminder(id) {
+        const s = stateRef.current;
+        replaceAll({ ...s, reminders: (s.reminders ?? []).map((r) => (r.id === id ? { ...r, seen_at: new Date().toISOString() } : r)) });
+      },
       async getGroupSignupSettings() {
         return stateRef.current.groupSignupSettings;
       },
@@ -888,6 +925,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     currentUser: state.accounts.find((u) => u.id === state.currentUserId) ?? state.accounts[0] ?? USERS[0],
     ops,
     error,
+    reminderVersion: (state.reminders ?? []).length + state.currentUserId.length * 1000 + (state.reminders ?? []).filter((r) => r.seen_at).length * 7,
     clearError: () => setError(null),
     setUser: (userId) => dispatch({ type: "setUser", userId }),
     reset: () => {

@@ -11,6 +11,7 @@ import { AdviserComments } from "./adviser-comments";
 import { DeliberationMatrix } from "./deliberation-matrix";
 import { MinutesRecorder } from "./minutes-recorder";
 import { PanelStatusList } from "./panel-status";
+import { RemindPanel } from "./remind-panel";
 import { RevisionTracker } from "./revision-tracker";
 import { RubricScorer } from "./rubric-scorer";
 import { WorkspaceHeader } from "./workspace-header";
@@ -99,6 +100,7 @@ export function DefenseWorkspace({ sessionId }: { sessionId: string }) {
                 <Button asChild size="sm" variant="outline"><Link href={`/print/${sessionId}/rating-sheet`} target="_blank"><Printer /> Rating Sheet</Link></Button>
                 <Button asChild size="sm" variant="outline"><Link href={`/print/${sessionId}/minutes`} target="_blank"><Printer /> Minutes of the Defense</Link></Button>
               </div>
+              {(viewer.isChair || viewer.isAdmin) && <RemindPanel bundle={bundle} currentUserId={viewer.user.id} userById={userById} />}
             </CardContent>
           </Card>
         </div>

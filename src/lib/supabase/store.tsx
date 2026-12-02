@@ -22,7 +22,7 @@ const SCORE_SAVE_MS = 500;
 const MINUTES_SAVE_MS = 800;
 const RELOAD_DEBOUNCE_MS = 250;
 
-const EMPTY: State = { bundles: {}, order: [], rubric: [], grading: seedGrading(), accounts: [], registrations: [], registrationSettings: { is_open: false, access_code: "" }, facultySignupSettings: { is_open: false, access_code: "" }, groupSignupSettings: { is_open: false, access_code: "" }, defenseRequests: [], currentUserId: "", hydrated: false };
+const EMPTY: State = { bundles: {}, order: [], rubric: [], grading: seedGrading(), accounts: [], registrations: [], registrationSettings: { is_open: false, access_code: "" }, facultySignupSettings: { is_open: false, access_code: "" }, groupSignupSettings: { is_open: false, access_code: "" }, defenseRequests: [], reminders: [], currentUserId: "", hydrated: false };
 const GUEST: User = { id: "", full_name: "Signed out", email: "", role: "student", department: null };
 
 const message = (e: unknown) =>
@@ -35,6 +35,7 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
   const [state, setState] = React.useState<State>(EMPTY);
   const [users, setUsers] = React.useState<User[]>([]);
   const [error, setError] = React.useState<string | null>(null);
+  const [reminderVersion, setReminderVersion] = React.useState(0);
   const stateRef = React.useRef(state);
   stateRef.current = state;
 
@@ -100,6 +101,7 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
         facultySignupSettings: { is_open: false, access_code: "" },
         groupSignupSettings: { is_open: false, access_code: "" },
         defenseRequests: [],
+        reminders: [],
         currentUserId: user.id,
         hydrated: true,
       });
@@ -132,6 +134,8 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
         scheduleReload(sid, () => void loadBundle(sid));
       });
     }
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "rating_reminders" }, () =>
+      setReminderVersion((v) => v + 1));
     channel.on("postgres_changes", { event: "*", schema: "public", table: "defense_sessions" }, () =>
       scheduleReload("*", () => void loadAll()));
     channel.subscribe();
@@ -401,6 +405,9 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     manuscriptLink: (pathOrUrl) => repo.manuscriptLink(sb, pathOrUrl),
     submitDefenseRequest: (input) => repo.submitDefenseRequest(sb, input),
     listDefenseRequests: () => repo.listDefenseRequests(sb),
+    remindPanel: (sessionId, message) => repo.remindPanel(sb, sessionId, message),
+    listMyReminders: async () => (stateRef.current.currentUserId ? repo.listMyReminders(sb, stateRef.current.currentUserId) : []),
+    dismissReminder: (id) => repo.dismissReminder(sb, id),
     cancelDefenseRequest: (id) => repo.cancelDefenseRequest(sb, id),
     rejectDefenseRequest: (id) => repo.rejectDefenseRequest(sb, id),
     async completeDefenseRequest(id) {
@@ -524,6 +531,7 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     currentUser,
     ops,
     error,
+    reminderVersion,
     clearError: () => setError(null),
     setUser: () => {},
     reset: () => {},
@@ -531,7 +539,7 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
       await sb.auth.signOut();
       window.location.assign("/login");
     },
-  }), [state, users, currentUser, ops, error, sb]);
+  }), [state, users, currentUser, ops, error, sb, reminderVersion]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

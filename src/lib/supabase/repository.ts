@@ -599,3 +599,22 @@ export async function timerAction(sb: SupabaseClient, sessionId: string, action:
   const { error } = await sb.rpc("timer_action", { p_session: sessionId, p_action: action, p_phases: phases ?? null });
   if (error) throw error;
 }
+
+// ---- "Complete your ratings" reminders ----------------------------------------
+export async function remindPanel(sb: SupabaseClient, sessionId: string, message: string): Promise<number> {
+  const { data, error } = await sb.rpc("remind_panel", { p_session: sessionId, p_message: message });
+  if (error) throw error;
+  return data as number;
+}
+
+export async function listMyReminders(sb: SupabaseClient, userId: string): Promise<import("../types").RatingReminder[]> {
+  const { data, error } = await sb.from("rating_reminders").select("*").eq("faculty_id", userId).is("seen_at", null)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data as import("../types").RatingReminder[];
+}
+
+export async function dismissReminder(sb: SupabaseClient, id: string) {
+  const { error } = await sb.rpc("dismiss_rating_reminder", { p_id: id });
+  if (error) throw error;
+}

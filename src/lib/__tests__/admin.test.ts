@@ -22,6 +22,7 @@ function state(): State {
     facultySignupSettings: { is_open: true, access_code: "FAC-2026" },
     groupSignupSettings: { is_open: true, access_code: "GRP-2026" },
     defenseRequests: [],
+    reminders: [],
     currentUserId: "u-admin",
     hydrated: true,
   };
