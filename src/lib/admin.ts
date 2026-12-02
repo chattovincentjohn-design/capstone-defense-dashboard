@@ -230,10 +230,19 @@ export function listProjects(state: State) {
 
 /** Parse "Name, 2022-00001" lines. */
 /** Parse "Name, Student No.[, email]" lines (comma, semicolon or tab separated). */
+/**
+ * One proponent per line. Fields may be separated by commas, semicolons or tabs, in any order:
+ * the email is the part with "@", the student number is the part made of digits (e.g. 2024-44001),
+ * and everything else is the name — so "Cruz, Ana M., 2024-44001" works too.
+ */
 export function parseMembers(text: string) {
+  const isNumber = (x: string) => /^[A-Za-z]{0,4}[-\s]?\d[\d\s-]*$/.test(x) && /\d{3,}/.test(x);
   return text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
-    const [name, num = "", email = ""] = l.split(/\s*[,;\t]\s*/);
-    return { student_name: name ?? "", student_number: num, email: email.toLowerCase() };
+    const parts = l.split(/\s*[,;\t]\s*/).filter(Boolean);
+    const email = parts.find((x) => x.includes("@")) ?? "";
+    const num = [...parts].reverse().find((x) => x !== email && isNumber(x)) ?? "";
+    const name = parts.filter((x) => x !== email && x !== num).join(", ");
+    return { student_name: name, student_number: num, email: email.toLowerCase() };
   });
 }
 

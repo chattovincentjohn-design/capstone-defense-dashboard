@@ -386,6 +386,11 @@ describe("group self-registration", () => {
     expect(membersToText(c.members)).toBe("Ana Cruz, 2022-00811, acruz@jhcsc.edu.ph\nBen Ramos, 2022-00812, bramos@jhcsc.edu.ph");
     expect(parseMembers(membersToText(c.members))).toEqual(c.members);
   });
+  it("reads proponent lines with a comma in the name or no email", () => {
+    expect(parseMembers("Cruz, Ana M., 2024-44001")).toEqual([{ student_name: "Cruz, Ana M.", student_number: "2024-44001", email: "" }]);
+    expect(parseMembers("Ben Ramos, 2024-44002, BRamos@jhcsc.edu.ph")).toEqual([{ student_name: "Ben Ramos", student_number: "2024-44002", email: "bramos@jhcsc.edu.ph" }]);
+    expect(parseMembers("Lim, Cara\t2024-44003\tcara@x.com")[0]).toMatchObject({ student_name: "Lim, Cara", student_number: "2024-44003" });
+  });
   it("matches codes regardless of case and spaces", () => {
     expect(codeMatches(" scs-2026 ", "SCS-2026")).toBe(true);
     expect(codeMatches("SCS-2025", "SCS-2026")).toBe(false);
