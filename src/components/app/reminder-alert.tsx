@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { BellRing, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { playBuzzer, unlockAudioOnFirstGesture } from "@/lib/buzzer";
+import { playBell, unlockAudioOnFirstGesture } from "@/lib/buzzer";
 import { useStore } from "@/lib/store";
 import { STAGE_LABEL, type RatingReminder } from "@/lib/types";
 
@@ -30,7 +30,7 @@ export function ReminderAlert() {
       });
       if (open.some((x) => !seen.current.has(x.id))) {
         open.forEach((x) => seen.current.add(x.id));
-        try { playBuzzer(); } catch { /* sound is optional */ }
+        try { playBell(); } catch { /* sound is optional */ }
       }
       setList(open);
     }).catch(() => { /* not critical */ });

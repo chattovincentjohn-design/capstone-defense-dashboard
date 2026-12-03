@@ -46,3 +46,42 @@ export function playBuzzer() {
     osc.stop(t + 0.4);
   }
 }
+
+/** One bell strike: a sine tone with bell-like overtones and a long ring-out. */
+function strike(c: Ctx, t: number, freq: number, level: number) {
+  const partials: [number, number][] = [[1, 1], [2.76, 0.45], [5.4, 0.25], [8.93, 0.12]];
+  for (const [mult, amp] of partials) {
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq * mult, t);
+    const peak = level * amp;
+    const ring = 1.6 / mult + 0.3;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+    osc.connect(gain).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + ring + 0.05);
+  }
+}
+
+/** Bell for "complete your ratings" reminders: ding-dong, rung twice (~3 s). */
+export function playBell() {
+  const c = context();
+  if (!c) return;
+  void c.resume();
+  const start = c.currentTime + 0.05;
+  for (const offset of [0, 1.4]) {
+    strike(c, start + offset, 880, 0.4);
+    strike(c, start + offset + 0.45, 659.25, 0.4);
+  }
+}
+
+/** A single soft ding: confirms a reminder was sent. */
+export function playDing() {
+  const c = context();
+  if (!c) return;
+  void c.resume();
+  strike(c, c.currentTime + 0.02, 1046.5, 0.25);
+}

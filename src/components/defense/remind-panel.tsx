@@ -3,6 +3,7 @@ import * as React from "react";
 import { BellRing, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { playDing } from "@/lib/buzzer";
 import { useStore } from "@/lib/store";
 import { STAGE_LABEL, type SessionBundle, type User } from "@/lib/types";
 
@@ -33,6 +34,7 @@ export function RemindPanel({ bundle, currentUserId, userById }: {
     setResult(null);
     try {
       const n = await ops.remindPanel(bundle.session.id, message);
+      try { playDing(); } catch { /* sound is optional */ }
       setResult({ ok: true, text: `Reminder sent to ${n === names.length ? names.join(", ") : `${n} panel member${n === 1 ? "" : "s"}`}. They see it in CDEMS right away.` });
       setOpen(false);
       setMessage("");
