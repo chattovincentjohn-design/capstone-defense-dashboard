@@ -567,3 +567,13 @@ describe("shared defense timer", () => {
     expect(() => applyTimerAction(null, "configure", 0, [{ label: "X", minutes: 500 }])).toThrow(/1 to 180/);
   });
 });
+
+import { applyTimerAction as timerAct, defaultTimer as freshTimer } from "../timer";
+describe("timer stop", () => {
+  it("stop ends the countdown and goes back to the first part; start clears it", () => {
+    const running = timerAct(timerAct(freshTimer(), "next", 0), "start", 1000);
+    const stopped = timerAct(running, "stop", 5000);
+    expect(stopped).toMatchObject({ running: false, started_at: null, phase: 0, elapsed: 0, stopped: true });
+    expect(timerAct(stopped, "start", 6000)).toMatchObject({ running: true, stopped: false });
+  });
+});

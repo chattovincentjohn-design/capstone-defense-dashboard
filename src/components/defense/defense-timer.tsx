@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Bell, BellOff, Clock, Minus, Pause, Play, Plus, RotateCcw, Settings2, SkipForward, X } from "lucide-react";
+import { Bell, BellOff, Clock, Minus, Pause, Play, Plus, RotateCcw, Settings2, SkipForward, Square, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -19,7 +19,10 @@ export function DefenseTimer({ timer, canControl, locked, onAction }: {
   locked: boolean;
   onAction: (action: TimerAction, phases?: TimerPhase[]) => Promise<void> | void;
 }) {
-  const t = timer ?? defaultTimer();
+  const raw = timer ?? defaultTimer();
+  // A locked defense is over: its timer reads STOPPED even if it was left running.
+  const t = locked && raw.running ? { ...raw, running: false, started_at: null, elapsed: 0, phase: 0, stopped: true } : raw;
+  const isStopped = !!t.stopped && !t.running;
   const [now, setNow] = React.useState(() => Date.now());
   const [busy, setBusy] = React.useState(false);
   const [editing, setEditing] = React.useState(false);
@@ -62,7 +65,7 @@ export function DefenseTimer({ timer, canControl, locked, onAction }: {
   }, [timesUp]);
   const phase = t.phases[t.phase] ?? t.phases[0];
   const nextLabel = t.phases[(t.phase + 1) % t.phases.length]?.label;
-  const tone = remaining < 0 ? "text-destructive border-destructive/60" : remaining <= 120 ? "text-warning border-warning/60" : "text-foreground border-primary/50";
+  const tone = isStopped ? "text-muted-foreground border-border" : remaining < 0 ? "text-destructive border-destructive/60" : remaining <= 120 ? "text-warning border-warning/60" : "text-foreground border-primary/50";
   const act = async (a: TimerAction, phases?: TimerPhase[]) => {
     setBusy(true);
     try { await onAction(a, phases); } finally { setBusy(false); }
@@ -72,12 +75,18 @@ export function DefenseTimer({ timer, canControl, locked, onAction }: {
   return (
     <div className="relative flex items-center gap-1" role="timer" aria-label={`${phase.label} timer`}>
       <div className={cn("flex items-center gap-2 rounded-md border bg-secondary/50 px-3 py-1.5 text-sm font-semibold tabular-nums", tone)}
-        title={controls ? "Shared timer: everyone on this defense sees it" : "Shared timer, controlled by the Defense Chair"}>
+        title={isStopped ? "The timer is stopped" : controls ? "Shared timer: everyone on this defense sees it" : "Shared timer, controlled by the Defense Chair"}>
         <Clock className="size-4" aria-hidden />
-        <span>TIMER {fmtClock(remaining)}</span>
-        <span className="text-xs font-normal text-muted-foreground">
-          ({phase.label} · {t.phase + 1}/{t.phases.length}){t.running ? "" : " · paused"}
-        </span>
+        {isStopped ? (
+          <span>TIMER STOPPED</span>
+        ) : (
+          <>
+            <span>TIMER {fmtClock(remaining)}</span>
+            <span className="text-xs font-normal text-muted-foreground">
+              ({phase.label} · {t.phase + 1}/{t.phases.length}){t.running ? "" : " · paused"}
+            </span>
+          </>
+        )}
       </div>
       <Button size="icon" variant="ghost" className="size-8" onClick={toggleSound}
         aria-label={sound ? "Turn the buzzer off" : "Turn the buzzer on"} title={sound ? "Buzzer on when a part ends (click to mute)" : "Buzzer off (click to turn on)"}>
@@ -91,6 +100,10 @@ export function DefenseTimer({ timer, canControl, locked, onAction }: {
           <Button size="icon" variant="ghost" className="size-8" disabled={busy} onClick={() => void act(t.running ? "pause" : "start")}
             aria-label={t.running ? "Pause timer" : "Start timer"}>
             {t.running ? <Pause /> : <Play />}
+          </Button>
+          <Button size="icon" variant="ghost" className="size-8 text-destructive hover:text-destructive" disabled={busy || isStopped}
+            onClick={() => void act("stop")} aria-label="Stop timer" title="Stop the timer (ends the countdown)">
+            <Square className="fill-current" />
           </Button>
           <Button size="icon" variant="ghost" className="size-8" disabled={busy} onClick={() => void act("next")}
             aria-label={`Next part: ${nextLabel}`} title={`Next part: ${nextLabel}`}>

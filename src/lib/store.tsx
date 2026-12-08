@@ -361,7 +361,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       },
       async timerAction(sessionId, action, phases) {
         const b = stateRef.current.bundles[sessionId];
-        if (!b || b.session.is_locked) return;
+        if (!b || (b.session.is_locked && action !== "stop")) return;
         const timer = applyTimerAction(b.session.timer, action, Date.now(), phases);
         patch(sessionId, (bb) => ({ ...bb, session: { ...bb.session, timer } }));
       },

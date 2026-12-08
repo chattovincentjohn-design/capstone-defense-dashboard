@@ -9,8 +9,10 @@ export interface TimerState {
   running: boolean;
   started_at: string | null;
   elapsed: number;
+  /** Set by Stop (or by locking the defense): the countdown is over and reads STOPPED. */
+  stopped?: boolean;
 }
-export type TimerAction = "start" | "pause" | "next" | "reset" | "configure";
+export type TimerAction = "start" | "pause" | "stop" | "next" | "reset" | "configure";
 
 export const DEFAULT_PHASES: TimerPhase[] = [
   { label: "Presentation", minutes: 20 },
@@ -43,15 +45,16 @@ export function applyTimerAction(t0: TimerState | null | undefined, action: Time
   const t = t0 ?? defaultTimer();
   const stopped = { running: false, started_at: null };
   switch (action) {
-    case "start": return { ...t, running: true, started_at: new Date(now).toISOString() };
+    case "start": return { ...t, running: true, started_at: new Date(now).toISOString(), stopped: false };
     case "pause": return { ...t, ...stopped, elapsed: Math.round(usedSeconds(t, now)) };
-    case "next": return { ...t, ...stopped, phase: (t.phase + 1) % t.phases.length, elapsed: 0 };
-    case "reset": return { ...t, ...stopped, elapsed: 0 };
+    case "stop": return { ...t, ...stopped, phase: 0, elapsed: 0, stopped: true };
+    case "next": return { ...t, ...stopped, phase: (t.phase + 1) % t.phases.length, elapsed: 0, stopped: false };
+    case "reset": return { ...t, ...stopped, elapsed: 0, stopped: false };
     case "configure": {
       const ph = (phases ?? t.phases).map((x) => ({ label: x.label.trim(), minutes: x.minutes }));
       const problems = timerPhaseProblems(ph);
       if (problems.length) throw new Error(problems.join(" "));
-      return { ...t, ...stopped, phases: ph, phase: Math.min(t.phase, ph.length - 1), elapsed: 0 };
+      return { ...t, ...stopped, phases: ph, phase: Math.min(t.phase, ph.length - 1), elapsed: 0, stopped: false };
     }
   }
 }
