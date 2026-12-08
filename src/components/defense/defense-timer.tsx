@@ -20,8 +20,8 @@ export function DefenseTimer({ timer, canControl, locked, onAction }: {
   onAction: (action: TimerAction, phases?: TimerPhase[]) => Promise<void> | void;
 }) {
   const raw = timer ?? defaultTimer();
-  // A locked defense is over: its timer reads STOPPED even if it was left running.
-  const t = locked && raw.running ? { ...raw, running: false, started_at: null, elapsed: 0, phase: 0, stopped: true } : raw;
+  // A locked defense is over: its timer always reads STOPPED.
+  const t = locked ? { ...raw, running: false, started_at: null, elapsed: 0, phase: 0, stopped: true } : raw;
   const isStopped = !!t.stopped && !t.running;
   const [now, setNow] = React.useState(() => Date.now());
   const [busy, setBusy] = React.useState(false);
