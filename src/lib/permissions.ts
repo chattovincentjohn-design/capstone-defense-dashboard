@@ -36,7 +36,7 @@ export const allSubmitted = (b: SessionBundle) =>
 export function canSeeScoresOf(v: Viewer, target: PanelAssignment, b: SessionBundle) {
   if (v.assignment?.id === target.id) return true;
   if (b.session.is_locked && canViewSession(v)) return true;
-  if (v.isChair && allSubmitted(b)) return true;
+  if ((v.isChair || v.isAdmin) && allSubmitted(b)) return true;
   if (v.isPanelist && v.assignment?.has_submitted && target.has_submitted) return true;
   return false;
 }
@@ -68,9 +68,12 @@ export const canReadMinutes = (v: Viewer, b: SessionBundle) =>
   v.isAdmin || v.isSecretary || v.isPanelist || (b.session.is_locked && canViewSession(v));
 
 export const canOpenDeliberation = (v: Viewer, b: SessionBundle) =>
-  (v.isChair && allSubmitted(b)) || (b.session.is_locked && canViewSession(v));
+  ((v.isChair || v.isAdmin) && allSubmitted(b)) || (b.session.is_locked && canViewSession(v));
 
-export const canFinalize = (v: Viewer, b: SessionBundle) => v.isChair && allSubmitted(b) && !b.session.is_locked;
+/** finalize_defense(): the Defense Chair, or the Program Chair on the chair's behalf. */
+export const canFinalize = (v: Viewer, b: SessionBundle) => (v.isChair || v.isAdmin) && allSubmitted(b) && !b.session.is_locked;
+/** The Program Chair finalizing for a Defense Chair (not on the panel as chair). */
+export const finalizesOnBehalf = (v: Viewer) => v.isAdmin && !v.isChair;
 
 /** resolve_revision() RPC */
 export const canResolveRevisions = (v: Viewer, b: SessionBundle) =>

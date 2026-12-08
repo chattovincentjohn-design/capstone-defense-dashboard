@@ -375,12 +375,14 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const b = stateRef.current.bundles[sessionId];
         const chair = b?.assignments.find((a) => a.panel_role === "chair");
         if (!chair || b.session.is_locked || !b.assignments.every((a) => a.has_submitted)) return;
+        const me = stateRef.current.accounts.find((a) => a.id === stateRef.current.currentUserId);
+        const finalizer = me && me.id !== chair.faculty_id && isAdminRole(me.role) ? me.id : chair.faculty_id;
         const ts = new Date().toISOString();
         const hashes = [...b.assignments].sort((x, y) => x.id.localeCompare(y.id)).map((a) => a.signature_hash ?? "");
-        const hash = await signFinalization(chair.faculty_id, ts, verdict, hashes);
+        const hash = await signFinalization(finalizer, ts, verdict, hashes);
         patch(sessionId, (bb) => ({
           ...bb,
-          session: { ...bb.session, verdict, is_locked: true, locked_at: ts, chair_signature_hash: hash },
+          session: { ...bb.session, verdict, is_locked: true, locked_at: ts, chair_signature_hash: hash, finalized_by: finalizer },
           minutes: { ...bb.minutes, chair_approved_at: ts, ended_at: bb.minutes.ended_at ?? ts },
         }));
       },

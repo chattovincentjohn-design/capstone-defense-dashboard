@@ -74,6 +74,8 @@ export interface DefenseSession {
   is_locked: boolean;
   locked_at: string | null;
   chair_signature_hash: string | null;
+  /** Who finalized: the Defense Chair, or the Program Chair on the chair's behalf. */
+  finalized_by?: string | null;
   /** Set when the Defense Chair or Program Chair starts the defense; ratings are allowed only after this. */
   started_at?: string | null;
   started_by?: string | null;

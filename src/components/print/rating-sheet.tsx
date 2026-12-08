@@ -124,7 +124,7 @@ export function RatingSheet({ bundle, viewer, userById }: { bundle: SessionBundl
         {bundle.assignments.filter((a) => a.panel_role === "member").map((a) => (
           <SignatureBlock key={a.id} name={name(a.faculty_id)} role="Panel Member" signedAt={a.submitted_at} hash={a.signature_hash} />
         ))}
-        {chair && <SignatureBlock name={name(chair.faculty_id)} role="Defense Chair" signedAt={session.locked_at} hash={session.chair_signature_hash} />}
+        {chair && <SignatureBlock name={name(chair.faculty_id)} role={session.finalized_by && session.finalized_by !== chair.faculty_id ? `Defense Chair · finalized by ${name(session.finalized_by)}, Program Chair, on behalf` : "Defense Chair"} signedAt={session.locked_at} hash={session.chair_signature_hash} />}
       </div>
     </PrintShell>
   );

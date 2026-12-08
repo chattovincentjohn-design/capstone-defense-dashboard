@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { gradeVisibleMembers } from "@/lib/admin";
 import { consolidate, transmute } from "@/lib/grading";
-import { allSubmitted, canFinalize, canOpenDeliberation, type Viewer } from "@/lib/permissions";
+import { allSubmitted, canFinalize, canOpenDeliberation, finalizesOnBehalf, type Viewer } from "@/lib/permissions";
 import { shortHash } from "@/lib/signature";
 import { VERDICT_LABEL, type SessionBundle, type User, type Verdict } from "@/lib/types";
 import { cn, fmtDateTime } from "@/lib/utils";
@@ -27,7 +27,7 @@ export function DeliberationMatrix({ bundle, viewer, userById, onFinalize }: {
         <div className="flex items-center gap-2 text-sm">
           <Lock className="size-4 text-warning" />
           <span>
-            {viewer.isChair
+            {viewer.isChair || viewer.isAdmin
               ? `Consolidated view unlocks when all panelists submit (${pending} pending).`
               : "Consolidated scores are visible only to the Defense Chair until the defense is locked."}
           </span>
@@ -47,6 +47,10 @@ function Matrix({ bundle, viewer, userById, onFinalize }: Parameters<typeof Deli
   const [confirm, setConfirm] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const locked = bundle.session.is_locked;
+  const chairId = bundle.assignments.find((a) => a.panel_role === "chair")?.faculty_id;
+  const chairName = chairId ? userById(chairId)?.full_name : undefined;
+  const finalizedBy = bundle.session.finalized_by;
+  const onBehalfName = finalizedBy && finalizedBy !== chairId ? userById(finalizedBy)?.full_name ?? "the Program Chair" : null;
   const short = (id: string) => userById(id)?.full_name.replace(/^(Dr\.|Prof\.|Engr\.)\s*/, "").split(" ").slice(-1)[0];
 
   return (
@@ -144,6 +148,7 @@ function Matrix({ bundle, viewer, userById, onFinalize }: Parameters<typeof Deli
         <div className="space-y-2 rounded-md border border-success/40 bg-success/10 p-3 text-xs">
           <p className="flex items-center gap-1.5 font-semibold text-success"><ShieldCheck className="size-4" /> Final verdict: {VERDICT_LABEL[bundle.session.verdict!]}</p>
           <p className="text-muted-foreground">Locked {fmtDateTime(bundle.session.locked_at)}</p>
+          {onBehalfName && <p className="text-muted-foreground">Finalized by {onBehalfName} (Program Chair) on behalf of the Defense Chair.</p>}
           <p className="font-mono break-all">Chair signature SHA-256 {shortHash(bundle.session.chair_signature_hash)}</p>
           <div className="flex flex-wrap gap-2 pt-1">
             <Button asChild size="sm" variant="outline"><Link href={`/print/${bundle.session.id}/rating-sheet`} target="_blank"><Printer /> Rating Sheet</Link></Button>
@@ -161,6 +166,7 @@ function Matrix({ bundle, viewer, userById, onFinalize }: Parameters<typeof Deli
           {confirm ? (
             <div className="space-y-2 rounded-md border border-warning/50 bg-warning/10 p-2 text-xs">
               <p>This freezes all scores, comments and minutes and records your signature. It cannot be undone.</p>
+              {finalizesOnBehalf(viewer) && <p className="font-semibold">You are finalizing as the Program Chair, on behalf of the Defense Chair{chairName ? ` (${chairName})` : ""}. This is shown on the record.</p>}
               <div className="flex gap-2">
                 <Button size="sm" variant="destructive" disabled={busy}
                   onClick={async () => { setBusy(true); await onFinalize(verdict); setBusy(false); setConfirm(false); }}>
@@ -170,7 +176,7 @@ function Matrix({ bundle, viewer, userById, onFinalize }: Parameters<typeof Deli
               </div>
             </div>
           ) : (
-            <Button className="w-full" onClick={() => setConfirm(true)}><Lock /> Finalize & Lock Defense</Button>
+            <Button className="w-full" onClick={() => setConfirm(true)}><Lock /> {finalizesOnBehalf(viewer) ? "Finalize & Lock for the Defense Chair" : "Finalize & Lock Defense"}</Button>
           )}
         </div>
       ) : (

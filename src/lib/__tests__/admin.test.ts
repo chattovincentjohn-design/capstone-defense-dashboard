@@ -577,3 +577,20 @@ describe("timer stop", () => {
     expect(timerAct(stopped, "start", 6000)).toMatchObject({ running: true, stopped: false });
   });
 });
+
+import { canFinalize as mayFinalize, canOpenDeliberation as mayDeliberate, finalizesOnBehalf as onBehalf } from "../permissions";
+describe("Program Chair can finalize for the Defense Chair", () => {
+  it("only once every panelist has submitted, and marks it as on behalf", () => {
+    const b0 = state().bundles["sess-g4-final"];
+    const open = { ...b0, session: { ...b0.session, is_locked: false } };
+    const admin = resolveViewer(USERS.find((u) => u.id === "u-admin")!, open);
+    const done = { ...open, assignments: open.assignments.map((a) => ({ ...a, has_submitted: true })) };
+    const notDone = { ...open, assignments: open.assignments.map((a, i) => ({ ...a, has_submitted: i > 0 })) };
+    expect(mayFinalize(admin, done)).toBe(true);
+    expect(mayDeliberate(admin, done)).toBe(true);
+    expect(mayFinalize(admin, notDone)).toBe(false);
+    expect(onBehalf(admin)).toBe(!admin.isChair);
+    const student = resolveViewer(USERS.find((u) => u.id === "u-stud")!, done);
+    expect(mayFinalize(student, done)).toBe(false);
+  });
+});

@@ -96,7 +96,7 @@ export function MinutesDocument({ bundle, viewer, userById }: { bundle: SessionB
 
       <div className="grid grid-cols-2 gap-6">
         <SignatureBlock name={name(m.recorder_id)} role="Defense Secretary / Recorder" signedAt={m.ended_at} />
-        {chair && <SignatureBlock name={name(chair.faculty_id)} role="Defense Chair — Approved" signedAt={m.chair_approved_at} hash={session.chair_signature_hash} />}
+        {chair && <SignatureBlock name={name(chair.faculty_id)} role={session.finalized_by && session.finalized_by !== chair.faculty_id ? `Defense Chair — Approved · finalized by ${name(session.finalized_by)}, Program Chair, on behalf` : "Defense Chair — Approved"} signedAt={m.chair_approved_at} hash={session.chair_signature_hash} />}
       </div>
     </PrintShell>
   );
