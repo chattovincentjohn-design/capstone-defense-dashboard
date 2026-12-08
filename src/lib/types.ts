@@ -46,6 +46,8 @@ export interface CapstoneProject {
   manuscript_url: string | null;
   /** Chapter number ("1".."5") → stored PDF path, from the group's latest scheduled request. */
   manuscript_chapters?: Record<string, string> | null;
+  /** When the group last replaced a manuscript part (null if never). */
+  manuscript_updated_at?: string | null;
   demo_url: string | null;
   adviser_id: string | null;
   academic_year: string;
@@ -389,4 +391,6 @@ export interface DefenseRequest extends DefenseRequestInput {
   requested_by: string | null;
   status: DefenseRequestStatus;
   created_at: string;
+  /** When the group last replaced a manuscript part of this request (null if never). */
+  manuscript_updated_at?: string | null;
 }

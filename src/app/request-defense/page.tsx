@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Circle, FileText, Loader2, Send, Upload, XCircle } from "lucide-react";
 import { BrandLogo } from "@/components/app/brand";
+import { ManuscriptUpdater } from "@/components/defense/manuscript-updater";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,7 +54,8 @@ export default function RequestDefensePage() {
   const reload = React.useCallback(async () => {
     try { setRequests(await ops.listDefenseRequests()); } catch (e) { setError(errorText(e)); }
   }, [ops]);
-  React.useEffect(() => { if (state.hydrated) void reload(); }, [reload, state.hydrated]);
+  // Demo mode keeps requests in the shared state: reload when they change there too.
+  React.useEffect(() => { if (state.hydrated) void reload(); }, [reload, state.hydrated, state.defenseRequests]);
   React.useEffect(() => {
     if (project && !f) {
       setF({ project_id: project.id, stage: nextStage, preferred_at: null, chair_id: "", member_ids: [], manuscript_path: "", chapter_paths: {}, abstract: project.abstract ?? "", note: "" });
@@ -186,9 +188,13 @@ export default function RequestDefensePage() {
         </Card>
       )}
 
+      {(pending || Object.keys(project.manuscript_chapters ?? {}).length > 0 || !!project.manuscript_url) && (
+        <ManuscriptUpdater project={project} pending={pending} stage={STAGES[Math.max(0, latest)]} onChanged={reload} />
+      )}
+
       {pending ? (
         <Card><CardContent className="p-6 text-sm text-muted-foreground">
-          Your {STAGE_LABEL[pending.stage].toLowerCase()} request is waiting for the Program Chair. You can send a new one after it is scheduled, or cancel it above.
+          Your {STAGE_LABEL[pending.stage].toLowerCase()} request is waiting for the Program Chair. You can still replace any manuscript PDF above. You can send a new request after this one is scheduled, or cancel it.
         </CardContent></Card>
       ) : f && (
         <form onSubmit={submit} noValidate className="space-y-4">

@@ -8,7 +8,7 @@
  */
 import * as React from "react";
 import {
-  accountChangeProblem, accountDeleteProblem, accountProblems, ADVISER_ROLES, REQUIRED_CHAPTERS, commentFileProblem, endorsementCleared, endorsementFileProblem, emailChangeProblem, assignableRoles, canManageAccount, cleanRegistration, codeMatches, deleteScheduledSession, facultySignupProblems, generateTempPassword, groupAccountHolder, MIN_PASSWORD, defenseRequestChecklist, isAdminRole, manuscriptFileProblem, groupScoringStarted, memberProblems, registrationProblems, saveStageRubric,
+  accountChangeProblem, accountDeleteProblem, accountProblems, ADVISER_ROLES, FULL_MANUSCRIPT, REQUIRED_CHAPTERS, commentFileProblem, endorsementCleared, endorsementFileProblem, emailChangeProblem, assignableRoles, canManageAccount, cleanRegistration, codeMatches, deleteScheduledSession, facultySignupProblems, generateTempPassword, groupAccountHolder, MIN_PASSWORD, defenseRequestChecklist, isAdminRole, manuscriptFileProblem, groupScoringStarted, memberProblems, registrationProblems, saveStageRubric,
   scheduleSession, updateScheduledSession, type RubricSaveReport, type ScheduleDraft,
 } from "./admin";
 import { seedBundles, seedGrading, seedRubric, USERS } from "./mock-data";
@@ -147,6 +147,11 @@ export interface StoreOps {
   /** A viewable link for a stored manuscript path (or a plain URL). */
   manuscriptLink(pathOrUrl: string): Promise<string>;
   submitDefenseRequest(input: DefenseRequestInput): Promise<void>;
+  /**
+   * Group account: replace parts of the uploaded manuscript (part key → new PDF path).
+   * Updates the pending request if there is one, otherwise the manuscript the panel reads.
+   */
+  updateManuscript(projectId: string, parts: Record<string, string>): Promise<"request" | "project">;
   listDefenseRequests(): Promise<DefenseRequest[]>;
   cancelDefenseRequest(id: string): Promise<void>;
   rejectDefenseRequest(id: string): Promise<void>;
@@ -852,6 +857,35 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
               .filter((k) => input.chapter_paths[k]).map((k) => [k, input.chapter_paths[k]]));
         const req: DefenseRequest = { ...input, chapter_paths, manuscript_path: chapter_paths.full ?? chapter_paths["1"], abstract: input.abstract.trim(), id: uid("req"), requested_by: s.currentUserId, status: "pending", created_at: new Date().toISOString() };
         replaceAll({ ...s, defenseRequests: [req, ...s.defenseRequests] });
+      },
+      async updateManuscript(projectId, parts) {
+        const s = stateRef.current;
+        const me = s.accounts.find((a) => a.id === s.currentUserId);
+        const b = Object.values(s.bundles).find((x) => x.project.id === projectId);
+        if (!b || !(b.members.some((m) => m.user_id === s.currentUserId) || (me && isAdminRole(me.role)))) {
+          throw new Error("Only your group's account can update its manuscript.");
+        }
+        const keys = Object.keys(parts);
+        if (!keys.length) throw new Error("Choose a PDF to upload.");
+        const now = new Date().toISOString();
+        const pending = s.defenseRequests.find((r) => r.project_id === projectId && r.status === "pending");
+        const current = pending ? pending.chapter_paths ?? {} : b.project.manuscript_chapters ?? {};
+        if (parts.full && keys.length > 1) throw new Error("Upload either the whole manuscript or its parts, not both.");
+        const allowed = current.full ? [FULL_MANUSCRIPT]
+          : pending ? ["prelim", "appendix", ...REQUIRED_CHAPTERS[pending.stage].map(String)]
+          : ["prelim", "1", "2", "3", "4", "5", "appendix", ...(Object.keys(current).length ? [] : [FULL_MANUSCRIPT])];
+        if (keys.some((k) => !allowed.includes(k))) throw new Error("This part of the manuscript cannot be replaced here.");
+        const next = { ...current, ...parts };
+        const first = next.full ?? next["1"];
+        if (pending) {
+          replaceAll({ ...s, defenseRequests: s.defenseRequests.map((r) => (r.id === pending.id
+            ? { ...r, chapter_paths: next, manuscript_path: first ?? r.manuscript_path, manuscript_updated_at: now } : r)) });
+          return "request";
+        }
+        const bundles = Object.fromEntries(Object.entries(s.bundles).map(([k, x]) => [k, x.project.id === projectId
+          ? { ...x, project: { ...x.project, manuscript_chapters: next, manuscript_url: first ? `storage:${first}` : x.project.manuscript_url, manuscript_updated_at: now } } : x]));
+        replaceAll({ ...s, bundles });
+        return "project";
       },
       async listDefenseRequests() {
         const s = stateRef.current;

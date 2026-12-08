@@ -142,7 +142,8 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
                 <div key={r.id} className="space-y-2 rounded-md border bg-background/40 p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p><b>{p?.group_label ?? "Group"}</b>: {p?.title} <Badge variant="outline" className="ml-1">{STAGE_LABEL[r.stage]}</Badge></p>
-                    <span className="text-xs text-muted-foreground">Sent {fmtDateTime(r.created_at)}</span>
+                    <span className="text-xs text-muted-foreground">Sent {fmtDateTime(r.created_at)}
+                      {r.manuscript_updated_at && <b className="text-warning"> · Manuscript updated {fmtDateTime(r.manuscript_updated_at)}</b>}</span>
                   </div>
                   <p className="text-xs">
                     <span className="text-muted-foreground">Preferred:</span> {r.preferred_at ? fmtDateTime(r.preferred_at) : "any time"} ·{" "}

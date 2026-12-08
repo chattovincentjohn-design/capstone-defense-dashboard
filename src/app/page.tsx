@@ -5,7 +5,7 @@ import { EndorsementReviews } from "@/components/app/endorsement-reviews";
 import { DefenseCalendar, useScheduleView, ViewSwitch } from "@/components/app/defense-calendar";
 import { WhenWhere } from "@/components/app/when-where";
 import Link from "next/link";
-import { CalendarClock, RotateCcw, Send, Settings2 } from "lucide-react";
+import { CalendarClock, FileUp, RotateCcw, Send, Settings2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,7 +53,10 @@ export default function Home() {
               <p className="font-semibold">Ready for your next defense?</p>
               <p className="text-sm text-muted-foreground">Propose your panel, upload the manuscript (PDF) and the abstract. The Program Chair confirms and schedules it.</p>
             </div>
-            <Button asChild><Link href="/request-defense"><Send /> Request a defense</Link></Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline"><Link href="/request-defense#manuscript"><FileUp /> Update manuscript</Link></Button>
+              <Button asChild><Link href="/request-defense"><Send /> Request a defense</Link></Button>
+            </div>
           </CardContent>
         </Card>
       )}

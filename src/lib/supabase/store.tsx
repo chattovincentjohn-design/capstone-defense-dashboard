@@ -404,6 +404,11 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     },
     manuscriptLink: (pathOrUrl) => repo.manuscriptLink(sb, pathOrUrl),
     submitDefenseRequest: (input) => repo.submitDefenseRequest(sb, input),
+    async updateManuscript(projectId, parts) {
+      const where = await repo.updateManuscript(sb, projectId, parts);
+      if (where === "project") await loadAll();
+      return where;
+    },
     listDefenseRequests: () => repo.listDefenseRequests(sb),
     remindPanel: (sessionId, message) => repo.remindPanel(sb, sessionId, message),
     listMyReminders: async () => (stateRef.current.currentUserId ? repo.listMyReminders(sb, stateRef.current.currentUserId) : []),

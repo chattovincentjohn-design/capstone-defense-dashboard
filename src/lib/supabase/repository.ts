@@ -569,6 +569,12 @@ export async function submitDefenseRequest(sb: SupabaseClient, r: import("../typ
   if (error) throw error;
 }
 
+export async function updateManuscript(sb: SupabaseClient, projectId: string, parts: Record<string, string>): Promise<"request" | "project"> {
+  const { data, error } = await sb.rpc("update_manuscript", { p_project: projectId, p_parts: parts });
+  if (error) throw error;
+  return data === "request" ? "request" : "project";
+}
+
 export async function listDefenseRequests(sb: SupabaseClient): Promise<DReq[]> {
   const { data, error } = await sb.from("defense_requests").select("*").order("created_at", { ascending: false });
   if (error) throw error;

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CHAPTER_TITLES, FULL_MANUSCRIPT, manuscriptPartLabel, sortedManuscriptParts } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import type { CapstoneProject } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, fmtDateTime } from "@/lib/utils";
 
 /** Manuscript (per chapter when the group uploaded chapters) and abstract. */
 export function ArtifactsPane({ project }: { project: CapstoneProject }) {
@@ -44,8 +44,11 @@ export function ArtifactsPane({ project }: { project: CapstoneProject }) {
       <div className="flex flex-wrap items-center gap-2">
         {link && (
           <Button asChild size="sm" variant="outline">
-            <a href={link} target="_blank" rel="noreferrer"><FileText /> Open {current && current.key !== "ms" && current.key !== FULL_MANUSCRIPT && chapters.length ? `Chapter ${current.key}` : "Manuscript"}</a>
+            <a href={link} target="_blank" rel="noreferrer"><FileText /> Open {current && current.key !== "ms" && current.key !== FULL_MANUSCRIPT && chapters.length ? (/^\d$/.test(current.key) ? `Chapter ${current.key}` : current.label) : "Manuscript"}</a>
           </Button>
+        )}
+        {project.manuscript_updated_at && (
+          <span className="rounded-full bg-warning/20 px-2 py-0.5 text-[11px] font-medium text-warning">Updated by the group {fmtDateTime(project.manuscript_updated_at)}</span>
         )}
       </div>
       {project.abstract && (
