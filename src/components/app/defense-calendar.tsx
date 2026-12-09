@@ -25,6 +25,7 @@ const timeLabel = (iso: string) => {
 
 function tone(b: SessionBundle) {
   if (b.session.is_locked) return "border-success/50 bg-success/15 text-success";
+  if (b.session.paused_at) return "border-destructive/50 bg-destructive/15 text-destructive";
   if (b.session.started_at || b.scores.length) return "border-warning/50 bg-warning/15 text-warning";
   return "border-primary/50 bg-primary/15 text-primary";
 }
@@ -106,6 +107,7 @@ export function DefenseCalendar({ sessions }: { sessions: SessionBundle[] }) {
                           conflicts.has(b.session.id) && "border-2 border-destructive")}>
                         {conflicts.has(b.session.id) && <AlertTriangle className="mr-0.5 inline size-3 text-destructive" aria-label="Schedule conflict" />}
                         <span className="font-semibold tabular-nums">{timeLabel(b.session.scheduled_at)}</span>{" "}
+                        {b.session.paused_at && !b.session.is_locked && <span className="font-bold">PAUSED · </span>}
                         {b.project.group_label}
                         <span className="block truncate text-[10px] opacity-80">{STAGE_SHORT[b.session.stage]} · {b.session.room_or_link}</span>
                       </Link>

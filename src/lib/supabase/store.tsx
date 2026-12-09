@@ -210,6 +210,15 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     }),
     finalize: (sessionId, verdict) => attempt(sessionId, () => repo.finalizeDefense(sb, sessionId, verdict)),
     startDefense: (sessionId) => attempt(sessionId, () => repo.startDefense(sb, sessionId)),
+    async setDefensePaused(sessionId, paused, reason) {
+      try {
+        await repo.setDefensePaused(sb, sessionId, paused, reason);
+      } catch (e) {
+        throw new Error(message(e));
+      } finally {
+        await loadBundle(sessionId);
+      }
+    },
     timerAction: (sessionId, action, phases) => attempt(sessionId, () => repo.timerAction(sb, sessionId, action, phases)),
     addComment: (sessionId, c) => attempt(sessionId, () => repo.addComment(sb, { ...c, session_id: sessionId })),
     async uploadCommentFile(sessionId, file) {

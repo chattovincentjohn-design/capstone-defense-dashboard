@@ -59,7 +59,11 @@ export function WorkspaceHeader({ bundle, order, userById, canControlTimer = fal
             <h2 className="text-center text-base font-semibold">{project.group_label}: {project.title}</h2>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <DefenseTimer timer={session.timer} locked={session.is_locked} canControl={canControlTimer} onAction={(a, ph) => onTimer?.(a, ph)} />
+            <DefenseTimer timer={session.timer} locked={session.is_locked} canControl={canControlTimer && !session.paused_at} onAction={(a, ph) => onTimer?.(a, ph)} />
+            {session.paused_at && !session.is_locked && (
+              <span role="status" className="rounded-md border border-destructive/60 bg-destructive/15 px-3 py-1.5 text-sm font-bold uppercase tracking-wide text-destructive"
+                title={session.pause_reason ?? "Paused by the Program Chair"}>⏸ Defense paused</span>
+            )}
             <div className="rounded-md border border-primary/40 bg-secondary/50 px-3 py-1.5 text-sm">
               <span className="font-semibold">VERDICT: </span>
               {session.verdict ? (

@@ -46,12 +46,15 @@ export const canViewSession = (v: Viewer) =>
 
 export const isStarted = (b: SessionBundle) => !!b.session.started_at || b.session.is_locked;
 
+/** The Program Chair has paused (suspended) this defense. */
+export const isPaused = (b: SessionBundle) => !!b.session.paused_at && !b.session.is_locked;
+
 export const canScore = (v: Viewer, b: SessionBundle) =>
-  !!v.assignment && !v.assignment.has_submitted && !b.session.is_locked && isStarted(b);
+  !!v.assignment && !v.assignment.has_submitted && !b.session.is_locked && isStarted(b) && !isPaused(b);
 
 /** start_defense() RPC: the Defense Chair or a Program Chair opens rating. */
 export const canStartDefense = (v: Viewer, b: SessionBundle) =>
-  (v.isChair || v.isAdmin) && !b.session.is_locked && !b.session.started_at;
+  (v.isChair || v.isAdmin) && !b.session.is_locked && !b.session.started_at && !isPaused(b);
 
 /** Adviser comments: the adviser, Program Chair, panel and secretary; everyone on the defense once locked. */
 export const canSeeAdviserComments = (v: Viewer, b: SessionBundle) =>
@@ -71,7 +74,9 @@ export const canOpenDeliberation = (v: Viewer, b: SessionBundle) =>
   ((v.isChair || v.isAdmin) && allSubmitted(b)) || (b.session.is_locked && canViewSession(v));
 
 /** finalize_defense(): the Defense Chair, or the Program Chair on the chair's behalf. */
-export const canFinalize = (v: Viewer, b: SessionBundle) => (v.isChair || v.isAdmin) && allSubmitted(b) && !b.session.is_locked;
+export const canFinalize = (v: Viewer, b: SessionBundle) => (v.isChair || v.isAdmin) && allSubmitted(b) && !b.session.is_locked && !isPaused(b);
+/** Program Chair: pause or resume a defense that is not finalized. */
+export const canPauseDefense = (v: Viewer, b: SessionBundle) => v.isAdmin && !b.session.is_locked;
 /** The Program Chair finalizing for a Defense Chair (not on the panel as chair). */
 export const finalizesOnBehalf = (v: Viewer) => v.isAdmin && !v.isChair;
 

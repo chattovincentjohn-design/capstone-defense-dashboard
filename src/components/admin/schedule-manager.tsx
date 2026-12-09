@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { CalendarPlus, Download, ExternalLink, FileText, Lock, Pencil, Play, Trash2, X } from "lucide-react";
+import { CalendarPlus, Download, ExternalLink, FileText, Lock, Pause, Pencil, Play, Trash2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +26,18 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
   const [confirmDelete, setConfirmDelete] = React.useState<string | null>(null);
   const [confirmStart, setConfirmStart] = React.useState<string | null>(null);
   const [starting, setStarting] = React.useState<string | null>(null);
+  const [confirmPause, setConfirmPause] = React.useState<string | null>(null);
+  const [pauseReason, setPauseReason] = React.useState("");
+  const pauseOrResume = (b: SessionBundle, paused: boolean) => {
+    setConfirmPause(null);
+    void run(async () => {
+      await ops.setDefensePaused(b.session.id, paused, paused ? pauseReason : undefined);
+      setPauseReason("");
+      return paused
+        ? `${b.project.group_label}'s defense is paused. Nobody can start it, score it or finalize it until you resume it.`
+        : `${b.project.group_label}'s defense has resumed.`;
+    }).then(setFailure);
+  };
   const [startedId, setStartedId] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const formRef = React.useRef<HTMLDivElement>(null);
@@ -263,6 +275,11 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
                         )}
                         {b.session.is_locked ? (
                           <Badge variant="success"><Lock className="size-3" /> {VERDICT_LABEL[b.session.verdict!]}</Badge>
+                        ) : b.session.paused_at ? (
+                          <div>
+                            <Badge variant="destructive"><Pause className="size-3" /> Paused</Badge>
+                            {b.session.pause_reason && <p className="mt-1 max-w-40 text-xs text-muted-foreground">{b.session.pause_reason}</p>}
+                          </div>
                         ) : hasScores || b.session.started_at ? (
                           <Badge variant="warning">{hasScores ? `In progress · ${submitted}/${b.assignments.length}` : "Started"}</Badge>
                         ) : (
@@ -271,7 +288,23 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
                       </td>
                       <td className="px-4 py-2.5">
                         <div className="flex justify-end gap-1">
-                          {!b.session.is_locked && !b.session.started_at && (confirmStart === b.session.id ? (
+                          {!b.session.is_locked && (b.session.paused_at ? (
+                            <Button size="sm" variant="outline" className="h-8" disabled={busy}
+                              title="Resume the defense: everything continues where it was paused."
+                              aria-label={`Resume ${b.project.group_label} defense`} onClick={() => pauseOrResume(b, false)}><Play /> Resume</Button>
+                          ) : confirmPause === b.session.id ? (
+                            <span className="flex items-center gap-1">
+                              <input className="h-8 w-44 rounded-md border bg-background px-2 text-xs" placeholder="Reason (optional)" maxLength={300}
+                                aria-label="Reason for pausing" value={pauseReason} onChange={(e) => setPauseReason(e.target.value)} autoFocus />
+                              <Button size="sm" variant="destructive" disabled={busy} onClick={() => pauseOrResume(b, true)}><Pause /> Pause</Button>
+                              <Button size="sm" variant="ghost" onClick={() => { setConfirmPause(null); setPauseReason(""); }}>Cancel</Button>
+                            </span>
+                          ) : (
+                            <Button size="sm" variant="outline" className="h-8"
+                              title="Pause (suspend) this defense: nobody can start it, score it or finalize it until you resume it."
+                              aria-label={`Pause ${b.project.group_label} defense`} onClick={() => { setConfirmPause(b.session.id); setPauseReason(""); }}><Pause /> Pause</Button>
+                          ))}
+                          {!b.session.is_locked && !b.session.started_at && !b.session.paused_at && (confirmStart === b.session.id ? (
                             <span className="flex items-center gap-1">
                               <Button size="sm" disabled={starting === b.session.id} onClick={async () => {
                                 setStarting(b.session.id);

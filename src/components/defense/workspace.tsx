@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ClipboardList, FileText, Gavel, MessageSquareText, Mic, Printer, Scale } from "lucide-react";
+import { ClipboardList, FileText, Gavel, MessageSquareText, Mic, Pause, Printer, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,7 +15,7 @@ import { RemindPanel } from "./remind-panel";
 import { RevisionTracker } from "./revision-tracker";
 import { RubricScorer } from "./rubric-scorer";
 import { WorkspaceHeader } from "./workspace-header";
-import { allSubmitted, canStartDefense, type Viewer } from "@/lib/permissions";
+import { allSubmitted, canPauseDefense, canStartDefense, isPaused, type Viewer } from "@/lib/permissions";
 import type { SessionBundle, User } from "@/lib/types";
 import { fmtDateTime } from "@/lib/utils";
 import { Lock as LockIcon, Play } from "lucide-react";
@@ -68,6 +68,7 @@ export function DefenseWorkspace({ sessionId }: { sessionId: string }) {
 
         {/* RIGHT — Evaluation & Feedback */}
         <div className="flex min-w-0 flex-col gap-4">
+          <PausedBar bundle={bundle} viewer={viewer} userById={userById} />
           <StartBar bundle={bundle} viewer={viewer} userById={userById} onStart={actions.startDefense} />
           <Card className="overflow-hidden">
             <Tabs defaultValue={rightDefault}>
@@ -109,6 +110,38 @@ export function DefenseWorkspace({ sessionId }: { sessionId: string }) {
   );
 }
 
+/** Shown while the Program Chair has paused (suspended) the defense. */
+function PausedBar({ bundle, viewer, userById }: { bundle: SessionBundle; viewer: Viewer; userById: (id: string) => User | undefined }) {
+  const { ops } = useStore();
+  const [busy, setBusy] = React.useState(false);
+  const [failure, setFailure] = React.useState<string | null>(null);
+  if (!isPaused(bundle)) return null;
+  const { session } = bundle;
+  const by = session.paused_by ? userById(session.paused_by)?.full_name : null;
+  return (
+    <Card className="border-destructive/60 bg-destructive/10">
+      <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+          <p className="flex items-center gap-1.5 font-semibold text-destructive"><Pause className="size-4" /> This defense is paused</p>
+          <p className="text-xs text-muted-foreground">
+            Paused {session.paused_at ? fmtDateTime(session.paused_at) : ""}{by ? ` by ${by}` : " by the Program Chair"}.
+            {" "}Nobody can start it, run the timer, enter or submit ratings, or finalize it until it resumes.
+          </p>
+          {session.pause_reason && <p className="mt-1 text-sm"><span className="text-muted-foreground">Reason:</span> {session.pause_reason}</p>}
+          {failure && <p role="alert" className="mt-1 text-xs text-destructive">{failure}</p>}
+        </div>
+        {canPauseDefense(viewer, bundle) && (
+          <Button size="sm" disabled={busy} onClick={async () => {
+            setBusy(true); setFailure(null);
+            try { await ops.setDefensePaused(session.id, false); } catch (e) { setFailure(e instanceof Error ? e.message : String(e)); }
+            setBusy(false);
+          }}><Play /> {busy ? "Resuming…" : "Resume defense"}</Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 /** Rating opens only after the Defense Chair or a Program Chair starts the defense. */
 function StartBar({ bundle, viewer, userById, onStart }: {
   bundle: SessionBundle; viewer: Viewer; userById: (id: string) => User | undefined; onStart: () => Promise<void>;
@@ -116,7 +149,7 @@ function StartBar({ bundle, viewer, userById, onStart }: {
   const [confirming, setConfirming] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const { session } = bundle;
-  if (session.is_locked) return null;
+  if (session.is_locked || session.paused_at) return null;
   if (session.started_at) {
     return (
       <p className="flex items-center gap-1.5 text-xs text-success">

@@ -81,6 +81,10 @@ export interface DefenseSession {
   started_by?: string | null;
   /** Shared timer controlled by the Defense Chair (see lib/timer.ts). */
   timer?: import("./timer").TimerState | null;
+  /** Set while the Program Chair has paused (suspended) the defense. */
+  paused_at?: string | null;
+  paused_by?: string | null;
+  pause_reason?: string | null;
   /** Final-grade blend frozen at scheduling time (sums to 100). Missing on legacy rows → 60/40. */
   group_weight: number;
   individual_weight: number;

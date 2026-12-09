@@ -70,6 +70,8 @@ export interface StoreOps {
   finalize(sessionId: string, verdict: Verdict): Promise<void>;
   /** Defense Chair or Program Chair: allow the panel to start entering ratings. */
   startDefense(sessionId: string): Promise<void>;
+  /** Program Chair: pause (suspend) or resume a defense that is not yet finalized. Throws on failure. */
+  setDefensePaused(sessionId: string, paused: boolean, reason?: string): Promise<void>;
   /** Defense Chair (or Program Chair): control the shared timer, or change its parts. */
   timerAction(sessionId: string, action: TimerAction, phases?: TimerPhase[]): Promise<void>;
   addComment(sessionId: string, c: NewComment): Promise<void>;
@@ -189,7 +191,7 @@ export const StoreContext = React.createContext<StoreCtx | null>(null);
 // ---------------------------------------------------------------------------
 export function applyScore(b: SessionBundle, assignmentId: string, criterionId: string, studentId: string | null, score: number): SessionBundle {
   const a = b.assignments.find((x) => x.id === assignmentId);
-  if (!a || a.has_submitted || b.session.is_locked || !b.session.started_at) return b;
+  if (!a || a.has_submitted || b.session.is_locked || !b.session.started_at || b.session.paused_at) return b;
   const idx = b.scores.findIndex((s) => s.panel_assignment_id === assignmentId && s.criterion_id === criterionId && s.student_id === studentId);
   const scores = [...b.scores];
   if (idx >= 0) scores[idx] = { ...scores[idx], score };
@@ -351,7 +353,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       async submitEvaluation(sessionId, assignmentId) {
         const b = stateRef.current.bundles[sessionId];
         const a = b?.assignments.find((x) => x.id === assignmentId);
-        if (!a || a.has_submitted) return;
+        if (!a || a.has_submitted || b.session.paused_at) return;
         const ts = new Date().toISOString();
         const hash = await signEvaluation(a.faculty_id, ts, b.scores.filter((s) => s.panel_assignment_id === assignmentId));
         patch(sessionId, (bb) => ({
@@ -361,20 +363,35 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       },
       async timerAction(sessionId, action, phases) {
         const b = stateRef.current.bundles[sessionId];
-        if (!b || (b.session.is_locked && action !== "stop")) return;
+        if (!b || (b.session.is_locked && action !== "stop") || (b.session.paused_at && action === "start")) return;
         const timer = applyTimerAction(b.session.timer, action, Date.now(), phases);
         patch(sessionId, (bb) => ({ ...bb, session: { ...bb.session, timer } }));
       },
       async startDefense(sessionId) {
         const s = stateRef.current;
         const b = s.bundles[sessionId];
-        if (!b || b.session.is_locked || b.session.started_at) return;
+        if (!b || b.session.is_locked || b.session.started_at || b.session.paused_at) return;
         patch(sessionId, (bb) => ({ ...bb, session: { ...bb.session, started_at: new Date().toISOString(), started_by: s.currentUserId } }));
+      },
+      async setDefensePaused(sessionId, paused, reason) {
+        const s = stateRef.current;
+        const b = s.bundles[sessionId];
+        const me = s.accounts.find((a) => a.id === s.currentUserId);
+        if (!b) throw new Error("Defense not found.");
+        if (!me || !isAdminRole(me.role)) throw new Error("Only the Program Chair can pause or resume a defense.");
+        if (b.session.is_locked) throw new Error("This defense is already finalized and locked.");
+        patch(sessionId, (bb) => ({
+          ...bb,
+          session: paused
+            ? { ...bb.session, timer: bb.session.timer?.running ? applyTimerAction(bb.session.timer, "pause", Date.now()) : bb.session.timer,
+                paused_at: bb.session.paused_at ?? new Date().toISOString(), paused_by: me.id, pause_reason: reason?.trim().slice(0, 300) || null }
+            : { ...bb.session, paused_at: null, paused_by: null, pause_reason: null },
+        }));
       },
       async finalize(sessionId, verdict) {
         const b = stateRef.current.bundles[sessionId];
         const chair = b?.assignments.find((a) => a.panel_role === "chair");
-        if (!chair || b.session.is_locked || !b.assignments.every((a) => a.has_submitted)) return;
+        if (!chair || b.session.is_locked || b.session.paused_at || !b.assignments.every((a) => a.has_submitted)) return;
         const me = stateRef.current.accounts.find((a) => a.id === stateRef.current.currentUserId);
         const finalizer = me && me.id !== chair.faculty_id && isAdminRole(me.role) ? me.id : chair.faculty_id;
         const ts = new Date().toISOString();

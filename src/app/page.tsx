@@ -81,6 +81,8 @@ export default function Home() {
                 <span className="font-semibold">{b.project.group_label}: {b.project.title}</span>
                 {b.session.verdict
                   ? <Badge variant="success" className="ml-auto">{VERDICT_LABEL[b.session.verdict]}</Badge>
+                  : b.session.paused_at
+                  ? <Badge variant="destructive" className="ml-auto" title={b.session.pause_reason ?? undefined}>Paused{b.session.pause_reason ? ` · ${b.session.pause_reason}` : ""}</Badge>
                   : <Badge variant="warning" className="ml-auto">In progress · {b.assignments.filter((a) => a.has_submitted).length}/{b.assignments.length} submitted</Badge>}
               </div>
               <WhenWhere iso={b.session.scheduled_at} room={b.session.room_or_link} className="mt-2.5 rounded-md border border-primary/30 bg-primary/5 px-3 py-2" />

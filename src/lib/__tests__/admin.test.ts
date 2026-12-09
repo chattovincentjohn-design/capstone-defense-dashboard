@@ -594,3 +594,29 @@ describe("Program Chair can finalize for the Defense Chair", () => {
     expect(mayFinalize(student, done)).toBe(false);
   });
 });
+
+import { applyScore as scoreInto } from "../store";
+import { canPauseDefense as mayPause, canScore as mayScore, canStartDefense as mayStart, isPaused as pausedNow } from "../permissions";
+describe("pausing a defense", () => {
+  it("blocks starting, scoring and finalizing until resumed; only the Program Chair can pause", () => {
+    const b0 = state().bundles["sess-g4-final"];
+    const open = { ...b0, session: { ...b0.session, is_locked: false, verdict: null, started_at: null } };
+    const paused = { ...open, session: { ...open.session, paused_at: "2026-12-09T01:00:00Z", pause_reason: "Panel member ill" } };
+    const admin = resolveViewer(USERS.find((u) => u.id === "u-admin")!, paused);
+    expect(pausedNow(paused)).toBe(true);
+    expect(mayPause(admin, paused)).toBe(true);
+    expect(mayStart(admin, paused)).toBe(false);
+    expect(mayStart(admin, open)).toBe(true);
+    const done = { ...paused, session: { ...paused.session, started_at: "2026-12-09T00:00:00Z" }, assignments: paused.assignments.map((a) => ({ ...a, has_submitted: true })) };
+    expect(mayFinalize(admin, done)).toBe(false);
+    const startedPaused = { ...paused, session: { ...paused.session, started_at: "2026-12-09T00:00:00Z" }, scores: [] };
+    const a = startedPaused.assignments[0];
+    const panelist = resolveViewer(USERS.find((u) => u.id === a.faculty_id)!, startedPaused);
+    expect(mayScore(panelist, startedPaused)).toBe(false);
+    expect(mayPause(panelist, startedPaused)).toBe(panelist.isAdmin);
+    const crit = startedPaused.criteria.find((c) => c.scope === "group")!;
+    expect(scoreInto(startedPaused, a.id, crit.id, null, 3).scores).toHaveLength(0);
+    const resumed = { ...startedPaused, session: { ...startedPaused.session, paused_at: null } };
+    expect(scoreInto(resumed, a.id, crit.id, null, 3).scores).toHaveLength(1);
+  });
+});
