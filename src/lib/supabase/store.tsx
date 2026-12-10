@@ -13,7 +13,7 @@ import {
 } from "../admin";
 import { seedGrading } from "../mock-data";
 import { applyMinutes, applyScore, StoreContext, type MemberAccountResult, type State, type StoreCtx, type StoreOps } from "../store";
-import type { DefenseMinutes, RubricScore, SessionBundle, User } from "../types";
+import type { DefenseMinutes, DefenseSession, RubricScore, SessionBundle, User } from "../types";
 import { isPublicPath } from "../redirect";
 import { createClient } from "./client";
 import * as repo from "./repository";
@@ -27,6 +27,11 @@ const GUEST: User = { id: "", full_name: "Signed out", email: "", role: "student
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : String(e);
+
+/** Defenses loaded in parallel per batch when loading everything. */
+const LOAD_BATCH = 4;
+/** Session fields whose change can alter what else the viewer may see (scores, minutes…): reload that defense. */
+const SESSION_RELOAD_KEYS = ["is_locked", "verdict", "started_at", "paused_at", "project_id", "stage", "secretary_id", "finalized_by"] as const;
 
 type PendingScore = { row: Omit<RubricScore, "id">; timer: ReturnType<typeof setTimeout> };
 
@@ -88,7 +93,11 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
       const [userList, rubric, grading, ids] = await Promise.all([
         repo.listUsers(sb), repo.listAllCriteria(sb), repo.getStageBlends(sb), repo.listVisibleSessionIds(sb),
       ]);
-      const bundles = await Promise.all(ids.map((id) => repo.fetchSessionBundle(sb, id)));
+      // A few defenses at a time, so one page load never floods the database's connections.
+      const bundles: SessionBundle[] = [];
+      for (let i = 0; i < ids.length; i += LOAD_BATCH) {
+        bundles.push(...await Promise.all(ids.slice(i, i + LOAD_BATCH).map((id) => repo.fetchSessionBundle(sb, id))));
+      }
       setUsers(userList);
       setState({
         bundles: Object.fromEntries(bundles.map((b) => [b.session.id, overlayPending(b)])),
@@ -136,8 +145,36 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     }
     channel.on("postgres_changes", { event: "*", schema: "public", table: "rating_reminders" }, () =>
       setReminderVersion((v) => v + 1));
-    channel.on("postgres_changes", { event: "*", schema: "public", table: "defense_sessions" }, () =>
-      scheduleReload("*", () => void loadAll()));
+    // A defense changed (timer, start, pause, lock…): update only that defense, never reload everything.
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "defense_sessions" }, (p) => {
+      if (p.eventType === "DELETE") {
+        const id = (p.old as { id?: string })?.id;
+        if (!id) return;
+        setState((s) => {
+          if (!s.bundles[id]) return s;
+          const bundles = { ...s.bundles };
+          delete bundles[id];
+          return { ...s, bundles, order: s.order.filter((x) => x !== id) };
+        });
+        return;
+      }
+      const row = p.new as Partial<DefenseSession> & { id?: string };
+      const id = row?.id;
+      if (!id) return;
+      const known = stateRef.current.bundles[id]?.session;
+      // Timer-only changes: apply the new row in place, with no network request.
+      if (known && SESSION_RELOAD_KEYS.every((k) => row[k] === undefined || row[k] === known[k])) {
+        setState((s) => {
+          const b = s.bundles[id];
+          if (!b) return s;
+          const session = { ...b.session, ...row, group_weight: Number(row.group_weight ?? b.session.group_weight),
+            individual_weight: Number(row.individual_weight ?? b.session.individual_weight) } as DefenseSession;
+          return { ...s, bundles: { ...s.bundles, [id]: { ...b, session } } };
+        });
+        return;
+      }
+      scheduleReload(id, () => void loadBundle(id));
+    });
     channel.subscribe();
 
     return () => {
