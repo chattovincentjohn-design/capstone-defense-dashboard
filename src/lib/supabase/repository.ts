@@ -7,6 +7,7 @@ import type {
   CapstoneProject, DefenseMinutes, DefenseSession, DefenseStage, StageBlend, PanelAssignment, PanelComment,
   ProjectMember, RubricCriterion, RubricScore, SessionBundle, Verdict,
 } from "../types";
+import { cleanEmail } from "@/lib/utils";
 
 export async function fetchSessionBundle(sb: SupabaseClient, sessionId: string): Promise<SessionBundle> {
   const { data: raw, error } = await sb.from("defense_sessions").select("*").eq("id", sessionId).single<DefenseSession>();
@@ -178,7 +179,7 @@ export async function createProject(
   if (error) throw error;
   if (members.length) {
     const { error: e2 } = await sb.from("project_members").insert(members.map((m) => ({
-      student_name: m.student_name, student_number: m.student_number, email: m.email || null, project_id: data.id,
+      student_name: m.student_name, student_number: m.student_number, email: cleanEmail(m.email ?? "") || null, project_id: data.id,
     })));
     if (e2) throw e2;
   }
@@ -291,7 +292,7 @@ export async function listAccounts(sb: SupabaseClient): Promise<AccountRow[]> {
 
 export async function createAccount(sb: SupabaseClient, input: import("../types").AccountInput) {
   const { data, error } = await sb.rpc("admin_create_account", {
-    p_email: input.email, p_full_name: input.full_name, p_role: input.role, p_department: input.department,
+    p_email: cleanEmail(input.email), p_full_name: input.full_name, p_role: input.role, p_department: input.department,
   });
   if (error) throw error;
   const row = (data as { user_id: string; temp_password: string }[])[0];
@@ -326,7 +327,7 @@ export async function setAccountActive(sb: SupabaseClient, id: string, active: b
 // ---------------------------------------------------------------------------
 type MemberIn = import("../types").MemberInput;
 const memberRow = (m: MemberIn) => ({
-  student_name: m.student_name.trim(), student_number: m.student_number.trim(), email: m.email.trim().toLowerCase() || null,
+  student_name: m.student_name.trim(), student_number: m.student_number.trim(), email: cleanEmail(m.email) || null,
 });
 
 export async function addMember(sb: SupabaseClient, projectId: string, m: MemberIn) {
@@ -426,13 +427,13 @@ export async function coordinatorRegistrationAction(sb: SupabaseClient, id: stri
 }
 
 export async function groupRegistrationStatus(sb: SupabaseClient, email: string, password: string): Promise<import("../types").GroupRegistrationView> {
-  const { data, error } = await sb.rpc("group_registration_status", { p_email: email, p_password: password });
+  const { data, error } = await sb.rpc("group_registration_status", { p_email: cleanEmail(email), p_password: password });
   if (error) throw error;
   return data as import("../types").GroupRegistrationView;
 }
 
 export async function resubmitEndorsement(sb: SupabaseClient, email: string, password: string, path: string, message: string) {
-  const { error } = await sb.rpc("resubmit_endorsement", { p_email: email, p_password: password, p_path: path, p_message: message });
+  const { error } = await sb.rpc("resubmit_endorsement", { p_email: cleanEmail(email), p_password: password, p_path: path, p_message: message });
   if (error) throw error;
 }
 
@@ -464,7 +465,7 @@ export async function deleteRegistration(sb: SupabaseClient, id: string) {
 }
 
 export async function changeEmail(sb: SupabaseClient, id: string, email: string) {
-  const { error } = await sb.rpc("admin_change_email", { p_user: id, p_email: email });
+  const { error } = await sb.rpc("admin_change_email", { p_user: id, p_email: cleanEmail(email) });
   if (error) throw error;
 }
 
@@ -479,7 +480,7 @@ export async function facultySignupInfo(sb: SupabaseClient, code: string): Promi
 
 export async function facultySignup(sb: SupabaseClient, code: string, f: import("../types").FacultySignupInput) {
   const { error } = await sb.rpc("faculty_signup", {
-    p_code: code, p_full_name: f.full_name, p_email: f.email, p_password: f.password, p_role: f.role, p_department: f.department,
+    p_code: code, p_full_name: f.full_name, p_email: cleanEmail(f.email), p_password: f.password, p_role: f.role, p_department: f.department,
   });
   if (error) throw error;
 }
@@ -517,13 +518,13 @@ export async function groupSignupInfo(sb: SupabaseClient, code: string): Promise
 }
 
 export async function groupSignupLookup(sb: SupabaseClient, code: string, email: string, studentNumber: string) {
-  const { data, error } = await sb.rpc("group_signup_lookup", { p_code: code, p_email: email, p_student_number: studentNumber });
+  const { data, error } = await sb.rpc("group_signup_lookup", { p_code: code, p_email: cleanEmail(email), p_student_number: studentNumber });
   if (error) throw error;
   return data as import("../types").GroupSignupMatch;
 }
 
 export async function groupSignup(sb: SupabaseClient, code: string, g: import("../types").GroupSignupInput) {
-  const { error } = await sb.rpc("group_signup", { p_code: code, p_email: g.email, p_student_number: g.student_number, p_password: g.password });
+  const { error } = await sb.rpc("group_signup", { p_code: code, p_email: cleanEmail(g.email), p_student_number: g.student_number, p_password: g.password });
   if (error) throw error;
 }
 

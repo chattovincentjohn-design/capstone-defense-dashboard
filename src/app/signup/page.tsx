@@ -11,6 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { FACULTY_SIGNUP_ROLES, facultySignupProblems, MIN_PASSWORD } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import { ROLE_LABEL, type FacultySignupInput } from "@/lib/types";
+import { cleanEmail } from "@/lib/utils";
 
 const blank = (): FacultySignupInput => ({ full_name: "", email: "", password: "", role: "panelist", department: "" });
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e));
@@ -86,7 +87,7 @@ export default function FacultySignupPage() {
           <CardContent className="space-y-3 p-6 text-sm">
             <p className="flex items-center gap-2 text-base font-semibold text-success"><CheckCircle2 className="size-5" /> Your account is ready</p>
             <p><span className="text-muted-foreground">Name:</span> {done.full_name.trim()}</p>
-            <p><span className="text-muted-foreground">Sign-in email:</span> {done.email.trim().toLowerCase()}</p>
+            <p><span className="text-muted-foreground">Sign-in email:</span> {cleanEmail(done.email)}</p>
             <p><span className="text-muted-foreground">Role:</span> {ROLE_LABEL[done.role]}</p>
             <p className="text-muted-foreground">
               You are signed in. Defenses you are assigned to will appear on your dashboard once the Program Chair schedules them.

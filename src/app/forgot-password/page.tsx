@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EMAIL_RE } from "@/lib/admin";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { cleanEmail } from "@/lib/utils";
 
 const RESEND_SECONDS = 60;
 
@@ -27,7 +28,7 @@ export default function ForgotPasswordPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const address = email.trim().toLowerCase();
+    const address = cleanEmail(email);
     if (!EMAIL_RE.test(address)) return setError("Enter a valid email address.");
     setBusy(true);
     setError(null);

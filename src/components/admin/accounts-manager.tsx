@@ -11,7 +11,7 @@ import { accountChangeProblem, accountProblems, assignableRoles, canManageAccoun
 import { useStore } from "@/lib/store";
 import { AccessCodeCard } from "./access-code-card";
 import { ROLE_LABEL, type Account, type AccountInput, type UserRole } from "@/lib/types";
-import { cn, fmtDateTime } from "@/lib/utils";
+import { cn, fmtDateTime, cleanEmail } from "@/lib/utils";
 
 const ROLES: UserRole[] = ["superadmin", "admin", "chair", "panelist", "secretary", "adviser", "student"];
 const errText = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e));
@@ -157,7 +157,7 @@ export function AccountsManager({ audience = "faculty" }: { audience?: "faculty"
                         onSave={(full_name) => act(a.id, () => ops.updateAccount(a.id, { full_name }), `Name updated to ${full_name}.`)} />
                       <EmailField account={a} accounts={accounts ?? []} disabled={busy || !manageable} title={lockedHint}
                         onSave={(email) => act(a.id, () => ops.changeEmail(a.id, email),
-                          `${a.full_name} now signs in with ${email.trim().toLowerCase()}. Their password did not change.`)} />
+                          `${a.full_name} now signs in with ${cleanEmail(email)}. Their password did not change.`)} />
                     </td>
                     <td className="px-2 py-2.5">
                       {students ? (
@@ -336,7 +336,7 @@ function CreateAccountForm({ existing, roles, students = false, onCreate, onCanc
     setBusy(true);
     setServerError(null);
     try {
-      await onCreate({ ...f, email: f.email.trim().toLowerCase(), full_name: f.full_name.trim(), department: f.department.trim() });
+      await onCreate({ ...f, email: cleanEmail(f.email), full_name: f.full_name.trim(), department: f.department.trim() });
     } catch (err) {
       setServerError(errText(err));
     } finally {

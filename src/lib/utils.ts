@@ -25,3 +25,11 @@ export function fmtDateTime(iso: string | null | undefined) {
     year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE,
   });
 }
+
+/**
+ * An email as typed or pasted, ready to compare or store: lowercase, with spaces and invisible
+ * characters removed. Copying from chat apps often adds a hidden left-to-right mark (U+200E)
+ * that makes the address look right but never match at sign-in.
+ */
+export const cleanEmail = (email: string) =>
+  email.replace(/[\s\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, "").toLowerCase();

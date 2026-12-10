@@ -17,6 +17,7 @@ import type { DefenseMinutes, DefenseSession, RubricScore, SessionBundle, User }
 import { isPublicPath } from "../redirect";
 import { createClient } from "./client";
 import * as repo from "./repository";
+import { cleanEmail } from "@/lib/utils";
 
 const SCORE_SAVE_MS = 500;
 const MINUTES_SAVE_MS = 800;
@@ -417,22 +418,22 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     reviewEndorsement: (id, verified, note) => repo.reviewEndorsement(sb, id, verified, note),
     listRegistrationEvents: (id) => repo.listRegistrationEvents(sb, id),
     coordinatorRegistrationAction: (id, action, message) => repo.coordinatorRegistrationAction(sb, id, action, message),
-    groupRegistrationStatus: (email, password) => repo.groupRegistrationStatus(sb, email.trim().toLowerCase(), password),
+    groupRegistrationStatus: (email, password) => repo.groupRegistrationStatus(sb, cleanEmail(email), password),
     async resubmitEndorsement(email, password, file, message) {
       const problem = endorsementFileProblem(file);
       if (problem) throw new Error(problem);
       // Check the sign-in first so a wrong password does not leave an orphan upload.
-      const view = await repo.groupRegistrationStatus(sb, email.trim().toLowerCase(), password);
+      const view = await repo.groupRegistrationStatus(sb, cleanEmail(email), password);
       if (view.status !== "pending" || view.endorsement_status !== "returned") throw new Error("Your endorsement was not returned, so there is nothing to resubmit.");
       const path = await repo.uploadEndorsement(sb, file);
-      await repo.resubmitEndorsement(sb, email.trim().toLowerCase(), password, path, message);
+      await repo.resubmitEndorsement(sb, cleanEmail(email), password, path, message);
     },
     facultySignupInfo: (code) => repo.facultySignupInfo(sb, code),
     async facultySignup(code, input) {
       const problems = facultySignupProblems(input, input.password);
       if (problems.length) throw new Error(problems.join(" "));
       await repo.facultySignup(sb, code, input);
-      const { error } = await sb.auth.signInWithPassword({ email: input.email.trim().toLowerCase(), password: input.password });
+      const { error } = await sb.auth.signInWithPassword({ email: cleanEmail(input.email), password: input.password });
       if (error) throw new Error(`Your account was created, but signing in failed: ${error.message}. Try the sign-in page.`);
     },
     groupSignupInfo: (code) => repo.groupSignupInfo(sb, code),
@@ -440,7 +441,7 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
     async groupSignup(code, input) {
       if (input.password.length < 8 || input.password.length > 72) throw new Error("Password must be 8 to 72 characters.");
       await repo.groupSignup(sb, code, input);
-      const { error } = await sb.auth.signInWithPassword({ email: input.email.trim().toLowerCase(), password: input.password });
+      const { error } = await sb.auth.signInWithPassword({ email: cleanEmail(input.email), password: input.password });
       if (error) throw new Error(`Your group account was created, but signing in failed: ${error.message}. Try the sign-in page.`);
     },
     async uploadManuscript(projectId, file) {

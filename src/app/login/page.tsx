@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { safeNextPath } from "@/lib/redirect";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import Link from "next/link";
+import { cleanEmail } from "@/lib/utils";
 
 const safeNext = () => safeNextPath(new URLSearchParams(window.location.search).get("next"));
 
@@ -26,7 +27,7 @@ export default function LoginPage() {
     }
     setBusy(true);
     setMsg(null);
-    const { error } = await createClient().auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await createClient().auth.signInWithPassword({ email: cleanEmail(email), password });
     if (error) {
       setMsg(
         error.message === "Invalid login credentials" ? "Incorrect email or password."

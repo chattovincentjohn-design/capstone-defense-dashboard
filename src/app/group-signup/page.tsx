@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { EMAIL_RE, MIN_PASSWORD } from "@/lib/admin";
 import { useStore } from "@/lib/store";
 import type { GroupSignupMatch } from "@/lib/types";
+import { cleanEmail } from "@/lib/utils";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e));
 
@@ -148,7 +149,7 @@ export default function GroupSignupPage() {
                 <p><span className="text-muted-foreground">Group:</span> <b>{match.group_label}</b></p>
                 <p className="text-xs text-muted-foreground">{match.title}</p>
                 <p className="mt-1"><span className="text-muted-foreground">Authorized member:</span> {match.student_name}</p>
-                <p><span className="text-muted-foreground">Sign-in email:</span> {email.trim().toLowerCase()}</p>
+                <p><span className="text-muted-foreground">Sign-in email:</span> {cleanEmail(email)}</p>
               </div>
               <div className="space-y-1">
                 <Label htmlFor="gs-pw">Password</Label>
@@ -179,7 +180,7 @@ export default function GroupSignupPage() {
           <CardContent className="space-y-3 p-6 text-sm">
             <p className="flex items-center gap-2 text-base font-semibold text-success"><CheckCircle2 className="size-5" /> Group account ready</p>
             <p><span className="text-muted-foreground">Group:</span> {match.group_label} · {match.title}</p>
-            <p><span className="text-muted-foreground">Sign-in email:</span> {email.trim().toLowerCase()}</p>
+            <p><span className="text-muted-foreground">Sign-in email:</span> {cleanEmail(email)}</p>
             <p className="text-muted-foreground">
               You are signed in. After the defense is locked you will see the verdict, comments, minutes and every member&apos;s grade.
             </p>

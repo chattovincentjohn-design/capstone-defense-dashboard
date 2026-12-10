@@ -19,7 +19,7 @@ import type {
   RatingReminder, RegistrationInput, RegistrationSettings, RegistrationStatus, RubricCriterion, SessionBundle, StageBlend, User, Verdict,
 } from "./types";
 import { applyTimerAction, type TimerAction, type TimerPhase } from "./timer";
-import { uid } from "./utils";
+import { uid, cleanEmail } from "./utils";
 
 const STORAGE_KEY = "cdms-demo-state-v3";
 
@@ -267,7 +267,7 @@ const demoFiles = new Map<string, string>();
 
 /** Demo mirror of private.registration_for_group(). */
 function demoGroupRegistration(s: State, email: string, password: string): DemoRegistration {
-  const e = email.trim().toLowerCase();
+  const e = cleanEmail(email);
   const r = [...s.registrations].sort((a, b) => b.created_at.localeCompare(a.created_at))
     .find((x) => x.contact_email === e && x.demo_password && x.demo_password === password);
   if (!r) throw new Error("No registration matches that email and group password. Use the authorized member's email and the password your group set when registering.");
@@ -286,7 +286,7 @@ function demoGroupSignupMember(s: State, code: string, email: string, studentNum
   const g = s.groupSignupSettings;
   if (!g.is_open || !g.access_code) throw new Error("Group account sign-up is closed.");
   if (!codeMatches(code, g.access_code)) throw new Error("The group sign-up code is incorrect.");
-  const e = email.trim().toLowerCase();
+  const e = cleanEmail(email);
   const n = studentNumber.trim().toLowerCase();
   for (const bundle of Object.values(s.bundles)) {
     const member = bundle.members.find((m) => (m.email ?? "").toLowerCase() === e && m.student_number.trim().toLowerCase() === n);
@@ -481,7 +481,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const actor = s.accounts.find((a) => a.id === s.currentUserId);
         if (!actor || !assignableRoles(actor).includes(input.role)) throw new Error("Only the Super Admin can create Program Chair accounts.");
         const account: Account = {
-          id: uid("u"), email: input.email.trim().toLowerCase(), full_name: input.full_name.trim(), role: input.role,
+          id: uid("u"), email: cleanEmail(input.email), full_name: input.full_name.trim(), role: input.role,
           department: input.department.trim() || null, is_active: true, created_at: new Date().toISOString(), last_sign_in_at: null,
         };
         replaceAll({ ...s, accounts: [...s.accounts, account] });
@@ -509,7 +509,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         if (!canManageAccount(actor, target)) throw new Error("Only the Super Admin can manage Program Chair accounts.");
         const problem = emailChangeProblem(email, id, s.accounts);
         if (problem) throw new Error(problem);
-        const e = email.trim().toLowerCase();
+        const e = cleanEmail(email);
         const bundles = Object.fromEntries(Object.entries(s.bundles).map(([k, b]) =>
           [k, { ...b, members: b.members.map((m) => (m.user_id === id ? { ...m, email: e } : m)) }]));
         replaceAll({ ...s, bundles, accounts: s.accounts.map((a) => (a.id === id ? { ...a, email: e } : a)) });
@@ -554,7 +554,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         if (problems.length) throw new Error(problems.join(" "));
         const member: ProjectMember = {
           id: uid("m"), project_id: projectId, student_name: input.student_name.trim(),
-          student_number: input.student_number.trim(), email: input.email.trim().toLowerCase() || null,
+          student_number: input.student_number.trim(), email: cleanEmail(input.email) || null,
         };
         replaceAll(mapMembers(s, projectId, (ms) => [...ms, member]));
       },
@@ -566,7 +566,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         if (problems.length) throw new Error(problems.join(" "));
         replaceAll(mapMembers(s, b.project.id, (ms) => ms.map((m) => (m.id === memberId ? {
           ...m, student_name: input.student_name.trim(), student_number: input.student_number.trim(),
-          email: input.email.trim().toLowerCase() || null,
+          email: cleanEmail(input.email) || null,
         } : m))));
       },
       async removeMember(memberId) {
@@ -815,7 +815,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         if (!codeMatches(code, f.access_code)) throw new Error("The faculty sign-up code is incorrect.");
         const problems = facultySignupProblems(input, input.password);
         if (problems.length) throw new Error(problems.join(" "));
-        const email = input.email.trim().toLowerCase();
+        const email = cleanEmail(input.email);
         if (s.accounts.some((a) => a.email.toLowerCase() === email)) {
           throw new Error('An account with this email already exists. Use "Forgot password" on the sign-in page.');
         }
@@ -839,7 +839,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const s = stateRef.current;
         const { bundle, member } = demoGroupSignupMember(s, code, input.email, input.student_number);
         if (input.password.length < MIN_PASSWORD || input.password.length > 72) throw new Error("Password must be 8 to 72 characters.");
-        const email = input.email.trim().toLowerCase();
+        const email = cleanEmail(input.email);
         if (s.accounts.some((a) => a.email.toLowerCase() === email)) throw new Error('An account with this email already exists. Sign in instead, or use "Forgot password".');
         const account: Account = {
           id: uid("u"), email, full_name: member.student_name, role: "student", department: bundle.project.group_label,

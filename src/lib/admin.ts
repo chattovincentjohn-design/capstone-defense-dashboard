@@ -12,7 +12,7 @@ import type {
   DefenseRequestInput, FacultySignupInput, GroupRegistration, RegistrationInput, RubricScope, SessionBundle, StageBlend, User,
 } from "./types";
 import { STAGE_LABEL, VERDICT_LABEL } from "./types";
-import { uid } from "./utils";
+import { uid, cleanEmail } from "./utils";
 
 /** Assumed slot length used for double-booking checks. */
 export const DEFENSE_SLOT_MINUTES = 120;
@@ -532,7 +532,7 @@ export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export function accountProblems(input: AccountInput, existing: Pick<Account, "email">[]): string[] {
   const p: string[] = [];
   if (!input.full_name.trim()) p.push("Full name is required.");
-  const email = input.email.trim().toLowerCase();
+  const email = cleanEmail(input.email);
   if (!EMAIL_RE.test(email)) p.push("Enter a valid email address.");
   else if (existing.some((a) => a.email.toLowerCase() === email)) p.push("An account with this email already exists.");
   return p;
@@ -552,7 +552,7 @@ export function generateTempPassword(): string {
 
 /** Problem with a new sign-in email for an existing account, or null. */
 export function emailChangeProblem(email: string, accountId: string, accounts: Pick<Account, "id" | "email">[]): string | null {
-  const e = email.trim().toLowerCase();
+  const e = cleanEmail(email);
   if (!EMAIL_RE.test(e)) return "Enter a valid email address.";
   if (accounts.some((a) => a.id !== accountId && a.email.toLowerCase() === e)) return "Another account already uses this email.";
   return null;
@@ -587,7 +587,7 @@ export function memberProblems(input: MemberInput, members: ProjectMember[], edi
   if (!input.student_name.trim()) p.push("Student name is required.");
   if (!input.student_number.trim()) p.push("Student number is required.");
   else if (others.some((m) => m.student_number.trim() === input.student_number.trim())) p.push("Another member already has this student number.");
-  const email = input.email.trim().toLowerCase();
+  const email = cleanEmail(input.email);
   if (email && !EMAIL_RE.test(email)) p.push("Enter a valid email address.");
   else if (email && others.some((m) => (m.email ?? "").toLowerCase() === email)) p.push("Another member already uses this email.");
   return p;
@@ -657,7 +657,7 @@ export function registrationProblems(r: RegistrationInput): string[] {
     if (!m.student_name.trim()) p.push(`Member ${i + 1}: full name is required.`);
     if (!m.student_number.trim()) p.push(`${who}: student number is required.`);
     else if (nums.has(m.student_number.trim())) p.push(`${who}: student number is listed twice.`);
-    const email = m.email.trim().toLowerCase();
+    const email = cleanEmail(m.email);
     if (!EMAIL_RE.test(email)) p.push(`${who}: enter a valid email (used to sign in).`);
     else if (emails.has(email)) p.push(`${who}: email is listed twice.`);
     nums.add(m.student_number.trim());
@@ -675,9 +675,9 @@ export function cleanRegistration(r: RegistrationInput): RegistrationInput {
   return {
     group_label: r.group_label.trim(), title: r.title.trim(), academic_year: r.academic_year.trim(),
     adviser_id: r.adviser_id || null, adviser_name: "",
-    members: r.members.map((m) => ({ student_name: m.student_name.trim(), student_number: m.student_number.trim(), email: m.email.trim().toLowerCase() })),
+    members: r.members.map((m) => ({ student_name: m.student_name.trim(), student_number: m.student_number.trim(), email: cleanEmail(m.email) })),
     manuscript_url: r.manuscript_url.trim(), demo_url: r.demo_url.trim(), abstract: r.abstract.trim(),
-    contact_email: (r.members[r.authorized_index]?.email ?? r.contact_email).trim().toLowerCase(),
+    contact_email: cleanEmail(r.members[r.authorized_index]?.email ?? r.contact_email),
     authorized_index: r.authorized_index,
     password: r.password,
     endorsement_path: r.endorsement_path,

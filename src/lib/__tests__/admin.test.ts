@@ -620,3 +620,14 @@ describe("pausing a defense", () => {
     expect(scoreInto(resumed, a.id, crit.id, null, 3).scores).toHaveLength(1);
   });
 });
+
+import { cleanEmail as tidyEmail } from "../utils";
+import { accountProblems as acctProblems } from "../admin";
+describe("emails pasted with invisible characters", () => {
+  it("strips the hidden left-to-right mark, zero-width spaces and spaces, and lowercases", () => {
+    expect(tidyEmail("‎oclatchchen@gmail.com")).toBe("oclatchchen@gmail.com");
+    expect(tidyEmail(" Some.One​@Gmail.COM ﻿")).toBe("some.one@gmail.com");
+    expect(acctProblems({ full_name: "X", email: "‎a@b.co", role: "panelist", department: "" }, [{ email: "a@b.co" }]))
+      .toContain("An account with this email already exists.");
+  });
+});
