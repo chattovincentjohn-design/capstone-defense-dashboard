@@ -128,8 +128,10 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
   // ---- auth + realtime ------------------------------------------------------
   React.useEffect(() => {
     void loadAll();
-    const { data: sub } = sb.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") void loadAll();
+    const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
+      // SIGNED_IN also fires when a tab regains focus; only reload when the person actually changed.
+      if (event === "SIGNED_IN" && session?.user.id === stateRef.current.currentUserId) return;
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") void loadAll();
     });
 
     const channel = sb.channel("defense-live");
@@ -138,9 +140,24 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
         const row = (p.new && Object.keys(p.new).length ? p.new : p.old) as { session_id?: string };
         const sid = row?.session_id;
         if (!sid) return scheduleReload("*", () => void loadAll());
-        // The secretary is the only writer of minutes; don't clobber their in-progress typing.
         const b = stateRef.current.bundles[sid];
-        if (table === "defense_minutes" && b?.session.secretary_id === stateRef.current.currentUserId) return;
+        if (table === "defense_minutes") {
+          // The secretary is the only writer of minutes; don't clobber their in-progress typing.
+          if (b?.session.secretary_id === stateRef.current.currentUserId) return;
+          // Minutes are saved while the secretary types: apply the new text in place instead of
+          // re-downloading the whole defense on every keystroke pause, for every viewer.
+          if (b && p.eventType !== "DELETE") {
+            const fresh = Object.fromEntries(Object.entries(p.new).filter(([, v]) => v !== undefined));
+            setState((s) => {
+              const cur = s.bundles[sid];
+              if (!cur) return s;
+              const minutes = { ...cur.minutes, ...fresh } as DefenseMinutes;
+              minutes.deliberation_notes = minutes.deliberation_notes ?? "";
+              return { ...s, bundles: { ...s.bundles, [sid]: { ...cur, minutes } } };
+            });
+            return;
+          }
+        }
         scheduleReload(sid, () => void loadBundle(sid));
       });
     }
