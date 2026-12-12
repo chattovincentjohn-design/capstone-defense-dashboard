@@ -1,5 +1,5 @@
 "use client";
-import { BrandLogo } from "@/components/app/brand";
+import { TopBar } from "@/components/app/brand";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Lock, Menu } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -24,14 +24,10 @@ export function WorkspaceHeader({ bundle, order, userById, canControlTimer = fal
   const next = order[(idx + 1) % order.length];
 
   return (
-    <header className="relative z-40 border-b bg-card/80 backdrop-blur">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b px-3 py-2">
-        <Button asChild size="icon" variant="ghost" aria-label="All sessions"><Link href="/"><Menu /></Link></Button>
-        <h1 className="flex flex-1 items-center justify-center gap-2 text-center text-sm font-bold uppercase tracking-wider sm:text-lg">
-          <BrandLogo size={32} /> <span className="hidden lg:inline">Capstone Defense Evaluation and Management System (CDEMS)</span><span className="lg:hidden">CDEMS</span>
-        </h1>
+    <header className="relative z-40 border-b bg-card">
+      <TopBar sticky={false} left={<Button asChild size="icon" variant="ghost" aria-label="All sessions"><Link href="/"><Menu /></Link></Button>}>
         <RoleSwitcher />
-      </div>
+      </TopBar>
 
       <WhenWhere iso={session.scheduled_at} room={session.room_or_link}
         className="justify-center border-b bg-primary/5 px-4 py-2" />

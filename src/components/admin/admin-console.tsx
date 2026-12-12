@@ -1,5 +1,5 @@
 "use client";
-import { BrandLogo } from "@/components/app/brand";
+import { TopBar } from "@/components/app/brand";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, ClipboardList, GraduationCap, ListChecks, ShieldAlert, UserRound, Users } from "lucide-react";
@@ -33,19 +33,15 @@ export function AdminConsole({ initialTab = "schedule" }: { initialTab?: Console
 
   return (
     <div className="min-h-screen">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card/80 px-4 py-3 backdrop-blur">
-        <div className="flex items-center gap-2">
-          <Button asChild size="icon" variant="ghost" aria-label="Back to dashboard"><Link href="/"><ArrowLeft /></Link></Button>
-          <BrandLogo size={40} />
-          <div>
-            <h1 className="text-base font-bold uppercase tracking-wider sm:text-lg">{currentUser.role === "superadmin" ? "Super Admin Console" : "Program Chair Console"}</h1>
-            <p className="text-xs text-muted-foreground">Defense scheduling · Registrations · Groups · Rubric · Faculty & group accounts</p>
-          </div>
-        </div>
+      <TopBar left={<Button asChild size="icon" variant="ghost" aria-label="Back to dashboard"><Link href="/"><ArrowLeft /></Link></Button>}>
         <RoleSwitcher />
-      </header>
+      </TopBar>
 
-      <main className="mx-auto max-w-6xl p-4">
+      <main className="mx-auto max-w-6xl p-4 sm:p-6">
+        <div className="mb-5">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{currentUser.role === "superadmin" ? "Super admin console" : "Program Chair console"}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Defense scheduling · Registrations · Groups · Rubric · Faculty & group accounts</p>
+        </div>
         {!state.hydrated ? (
           <p className="p-10 text-center text-sm text-muted-foreground">Loading…</p>
         ) : currentUser.role !== "admin" && currentUser.role !== "superadmin" ? (

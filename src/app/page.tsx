@@ -1,5 +1,5 @@
 "use client";
-import { BrandLogo } from "@/components/app/brand";
+import { TopBar } from "@/components/app/brand";
 import { InstallApp } from "@/components/app/install-app";
 import { EndorsementReviews } from "@/components/app/endorsement-reviews";
 import { DefenseCalendar, useScheduleView, ViewSwitch } from "@/components/app/defense-calendar";
@@ -26,25 +26,21 @@ export default function Home() {
     b.members.some((m) => m.user_id === currentUser.id));
 
   return (
+    <>
+    <TopBar>
+      <InstallApp />
+      {(currentUser.role === "admin" || currentUser.role === "superadmin") && (
+        <Button asChild size="sm" variant="outline"><Link href="/admin"><Settings2 /> {currentUser.role === "superadmin" ? "Super admin console" : "Program Chair console"}</Link></Button>
+      )}
+      <RoleSwitcher />
+    </TopBar>
     <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <BrandLogo size={56} />
-          <div>
-          <h1 className="text-xl font-bold uppercase tracking-wider">Capstone Defense Evaluation and Management System (CDEMS)</h1>
-          <p className="text-sm text-muted-foreground">
-            {mode === "demo" ? "Demo mode · data persists in this browser. Switch identity to test each role." : "Live · changes are shared with the whole panel in real time."}
-          </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <InstallApp />
-          {(currentUser.role === "admin" || currentUser.role === "superadmin") && (
-            <Button asChild size="sm" variant="outline"><Link href="/admin"><Settings2 /> {currentUser.role === "superadmin" ? "Super admin console" : "Program Chair console"}</Link></Button>
-          )}
-          <RoleSwitcher />
-        </div>
-      </header>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {mode === "demo" ? "Demo mode · data persists in this browser. Switch identity to test each role." : "Live · changes are shared with the whole panel in real time."}
+        </p>
+      </div>
 
       {currentUser.role === "student" && sessions.some((b) => b.members.some((m) => m.user_id === currentUser.id)) && (
         <Card>
@@ -75,7 +71,7 @@ export default function Home() {
           {view === "calendar" && mine.length > 0 && <DefenseCalendar sessions={mine} />}
           {view === "list" && mine.map((b) => (
             <Link key={b.session.id} href={`/defense/${b.session.id}`}
-              className="block rounded-md border bg-background/40 p-4 text-foreground transition-colors hover:border-primary">
+              className="block rounded-xl border bg-card p-4 text-foreground transition-colors hover:border-primary">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline">{STAGE_LABEL[b.session.stage]}</Badge>
                 <span className="font-semibold">{b.project.group_label}: {b.project.title}</span>
@@ -91,5 +87,6 @@ export default function Home() {
         </CardContent>
       </Card>
     </div>
+    </>
   );
 }
