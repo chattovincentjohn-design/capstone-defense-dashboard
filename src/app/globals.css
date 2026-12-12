@@ -3,27 +3,27 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* JCM-style light theme: deep teal on light grey, white cards */
+  /* Maroon-gray theme: JHCSC maroon on neutral gray, white cards */
   --radius: 0.75rem;
-  --brand: #0b5d63;
-  --background: #f5f7f8;
-  --foreground: #14161a;
+  --brand: #7a1f2b;
+  --background: #f3f3f4;
+  --foreground: #1d1c1f;
   --card: #ffffff;
-  --card-foreground: #14161a;
-  --muted: #eef1f2;
-  --muted-foreground: #5b6670;
-  --border: #dde3e4;
-  --input: #cfd8da;
-  --primary: #0b5d63;
+  --card-foreground: #1d1c1f;
+  --muted: #ececee;
+  --muted-foreground: #5d5c63;
+  --border: #dcdbe0;
+  --input: #cbcad0;
+  --primary: #7a1f2b;
   --primary-foreground: #ffffff;
-  --secondary: #f3f7f7;
-  --secondary-foreground: #14161a;
-  --accent: #e3f0f0;
-  --accent-foreground: #0b5d63;
-  --destructive: #b3261e;
+  --secondary: #f6f6f7;
+  --secondary-foreground: #1d1c1f;
+  --accent: #f5e8ea;
+  --accent-foreground: #7a1f2b;
+  --destructive: #d32f2f;
   --success: #2e6b30;
   --warning: #8a5a00;
-  --ring: #0b5d63;
+  --ring: #7a1f2b;
 }
 
 @theme inline {
@@ -63,7 +63,7 @@ body {
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-/* Teal top bar (JCM style). Content inside it is light-on-teal. */
+/* Brand-colored top bar. Content inside it is light-on-brand. */
 .on-teal { color: #fff; }
 .on-teal .text-muted-foreground { color: rgba(255, 255, 255, 0.82); }
 .on-teal .text-primary, .on-teal .text-foreground { color: #fff; }

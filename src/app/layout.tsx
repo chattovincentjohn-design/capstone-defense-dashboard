@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "CDEMS", statusBarStyle: "default" },
 };
 
-export const viewport = { themeColor: "#0b5d63" };
+export const viewport = { themeColor: "#7a1f2b" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
