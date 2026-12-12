@@ -3,25 +3,27 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.5rem;
-  --background: #0a1726;
-  --foreground: #e6eef6;
-  --card: #0f2235;
-  --card-foreground: #e6eef6;
-  --muted: #142b42;
-  --muted-foreground: #8ea7bf;
-  --border: #23425f;
-  --input: #2a4d6d;
-  --primary: #2fb5b0;
-  --primary-foreground: #04201f;
-  --secondary: #17324c;
-  --secondary-foreground: #d7e6f3;
-  --accent: #1b3a57;
-  --accent-foreground: #e6eef6;
-  --destructive: #e05561;
-  --success: #3fbf7f;
-  --warning: #e3b341;
-  --ring: #2fb5b0;
+  /* JCM-style light theme: deep teal on light grey, white cards */
+  --radius: 0.75rem;
+  --brand: #0b5d63;
+  --background: #f5f7f8;
+  --foreground: #14161a;
+  --card: #ffffff;
+  --card-foreground: #14161a;
+  --muted: #eef1f2;
+  --muted-foreground: #5b6670;
+  --border: #dde3e4;
+  --input: #cfd8da;
+  --primary: #0b5d63;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f7f7;
+  --secondary-foreground: #14161a;
+  --accent: #e3f0f0;
+  --accent-foreground: #0b5d63;
+  --destructive: #b3261e;
+  --success: #2e6b30;
+  --warning: #8a5a00;
+  --ring: #0b5d63;
 }
 
 @theme inline {
@@ -46,8 +48,9 @@
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Inter";
+  --font-serif: "Libre Caslon Text";
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
@@ -56,13 +59,19 @@
 
 body {
   background-color: var(--background);
-  background-image:
-    linear-gradient(rgba(47, 181, 176, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(47, 181, 176, 0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+
+/* Teal top bar (JCM style). Content inside it is light-on-teal. */
+.on-teal { color: #fff; }
+.on-teal .text-muted-foreground { color: rgba(255, 255, 255, 0.82); }
+.on-teal .text-primary, .on-teal .text-foreground { color: #fff; }
+.on-teal :is(a, button):not(select) { color: #fff; }
+.on-teal :is(a, button).border { border-color: rgba(255, 255, 255, 0.45); background: transparent; }
+.on-teal :is(a, button):hover { background: rgba(255, 255, 255, 0.14); }
+.on-teal select { color: var(--foreground); background: #fff; border-color: transparent; }
+.brand-title { font-family: "Libre Caslon Text", Georgia, "Times New Roman", serif; font-weight: 400; }
 
 /* Print documents render on white paper regardless of app theme */
 .paper {
