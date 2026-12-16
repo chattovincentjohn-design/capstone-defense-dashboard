@@ -35,6 +35,15 @@ export default function RegistrationStatusPage() {
   const [file, setFile] = React.useState<File | null>(null);
   const [message, setMessage] = React.useState("");
   const [sent, setSent] = React.useState(false);
+  const [justRegistered, setJustRegistered] = React.useState(false);
+  const pwRef = React.useRef<HTMLInputElement>(null);
+  // Arriving straight from a successful registration: fill in the email and ask only for the password.
+  React.useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const e = q.get("email");
+    if (e) { setEmail(e); setTimeout(() => pwRef.current?.focus(), 0); }
+    if (q.get("new") === "1") setJustRegistered(true);
+  }, []);
 
   const load = async () => {
     setBusy(true); setError(null);
@@ -65,6 +74,15 @@ export default function RegistrationStatusPage() {
         </p>
       </div>
 
+      {justRegistered && !view && (
+        <div role="status" className="mx-auto mb-4 max-w-md rounded-md border border-success/40 bg-success/10 p-3 text-xs">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-success"><CheckCircle2 className="size-4" /> Your registration was received.</p>
+          <p className="mt-1 text-muted-foreground">
+            Enter your group password below to see its status. Come back to this page any time to check for updates:{" "}
+            <b className="break-all text-foreground">capstone-defense-dashboard.vercel.app/register/status</b>
+          </p>
+        </div>
+      )}
       {!view ? (
         <Card className="mx-auto max-w-md">
           <CardHeader><CardTitle>Check your registration</CardTitle></CardHeader>
@@ -77,7 +95,7 @@ export default function RegistrationStatusPage() {
               <div className="space-y-1">
                 <Label htmlFor="st-pw">Group password</Label>
                 <div className="relative">
-                  <Input id="st-pw" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} className="pr-9" autoComplete="current-password" />
+                  <Input id="st-pw" ref={pwRef} type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} className="pr-9" autoComplete="current-password" />
                   <button type="button" className="absolute inset-y-0 right-2 flex items-center text-muted-foreground"
                     aria-label={showPw ? "Hide password" : "Show password"} onClick={() => setShowPw((v) => !v)}>
                     {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}

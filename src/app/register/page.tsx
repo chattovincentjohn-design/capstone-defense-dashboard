@@ -28,6 +28,8 @@ const blank = (): RegistrationInput => ({
 });
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e));
 
+const REDIRECT_SECONDS = 10;
+
 export default function RegisterPage() {
   const { ops, state } = useStore();
   const [code, setCode] = React.useState("");
@@ -62,6 +64,16 @@ export default function RegisterPage() {
   const [busy, setBusy] = React.useState(false);
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [done, setDone] = React.useState<RegistrationInput | null>(null);
+  // After a successful registration, take the group to its status page so it can follow updates.
+  const [redirectIn, setRedirectIn] = React.useState<number | null>(null);
+  const statusHref = done ? `/register/status?new=1&email=${encodeURIComponent(done.members[done.authorized_index]?.email ?? "")}` : "/register/status";
+  React.useEffect(() => { if (done) setRedirectIn(REDIRECT_SECONDS); }, [done]);
+  React.useEffect(() => {
+    if (redirectIn === null) return;
+    if (redirectIn <= 0) { window.location.assign(statusHref); return; }
+    const t = setTimeout(() => setRedirectIn((n) => (n === null ? null : n - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [redirectIn, statusHref]);
 
   // Show "closed" before asking for a code.
   const [closed, setClosed] = React.useState(false);
@@ -146,6 +158,15 @@ export default function RegisterPage() {
         <Card>
           <CardContent className="space-y-3 p-6 text-sm">
             <p className="flex items-center gap-2 text-base font-semibold text-success"><CheckCircle2 className="size-5" /> Registration received</p>
+            {redirectIn !== null && (
+              <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/10 p-3 text-xs">
+                <span>Taking you to <b>Registration Status</b> in {redirectIn} second{redirectIn === 1 ? "" : "s"}, where you can check for updates.</span>
+                <span className="flex gap-2">
+                  <Button size="sm" asChild><Link href={statusHref}>Go now</Link></Button>
+                  <Button size="sm" variant="ghost" onClick={() => setRedirectIn(null)}>Stay here</Button>
+                </span>
+              </div>
+            )}
             <div role="status" className="rounded-md border-2 border-warning bg-warning/15 p-3 text-center">
               <p className="text-base font-bold uppercase tracking-wide text-warning">Ask your adviser to verify your defense</p>
               <p className="mt-1 text-xs text-muted-foreground">Your capstone adviser{info?.advisers.find((x) => x.id === done.adviser_id) ? <> (<b>{info.advisers.find((x) => x.id === done.adviser_id)!.full_name}</b>)</> : null} must sign in to CDEMS and verify your endorsement before the Program Chair can schedule your defense.</p>
@@ -161,11 +182,11 @@ export default function RegisterPage() {
             </p>
             <p className="text-muted-foreground">
               Follow your registration, read comments and re-upload the endorsement if asked at{" "}
-              <Link href="/register/status" className="text-primary hover:underline">Registration Status</Link>, using {done.members[done.authorized_index]?.email} and
+              <Link href={statusHref} className="text-primary hover:underline">Registration Status</Link>, using {done.members[done.authorized_index]?.email} and
               your group password.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button asChild><Link href="/register/status"><Search /> Registration status</Link></Button>
+              <Button asChild><Link href={statusHref}><Search /> Registration status</Link></Button>
               <Button variant="outline" onClick={() => {
                 // Close the tab when the browser allows it; otherwise go to the sign-in page.
                 window.close();
