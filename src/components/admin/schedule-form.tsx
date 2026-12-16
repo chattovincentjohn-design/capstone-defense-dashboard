@@ -34,6 +34,7 @@ interface FormState {
 
 function initialForm(
   editing: SessionBundle | undefined, projects: ReturnType<typeof listProjects>, prefill?: GroupRegistration, request?: DefenseRequest,
+  autoTime?: string,
 ): FormState {
   if (request) {
     return {
@@ -58,7 +59,8 @@ function initialForm(
       projectId: "new", title: prefill.title, groupLabel: prefill.group_label, adviserId: prefill.adviser_id ?? "",
       academicYear: prefill.academic_year, membersText: membersToText(prefill.members), manuscriptUrl: prefill.manuscript_url,
       demoUrl: prefill.demo_url, abstract: prefill.abstract,
-      stage: "title", when: "", room: "",
+      // Registered groups go straight to their final defense at the next free time; the room is set later.
+      stage: "final", when: autoTime ?? "", room: "",
       // The group's proposal; the Program Chair confirms or changes it here.
       secretaryId: prefill.proposed_secretary_id ?? "", chairId: prefill.proposed_chair_id ?? "", memberIds: prefill.proposed_member_ids ?? [],
     };
@@ -83,7 +85,12 @@ export function ScheduleForm({ state, users, editing, prefill, request, busy = f
   onCancel: () => void;
 }) {
   const projects = React.useMemo(() => listProjects(state), [state]);
-  const [f, setF] = React.useState<FormState>(() => initialForm(editing, projects, prefill, request));
+  const [f, setF] = React.useState<FormState>(() => {
+    if (!prefill || editing || request) return initialForm(editing, projects, prefill, request);
+    const [first] = suggestFreeSlots({ chairId: prefill.proposed_chair_id ?? "", memberIds: prefill.proposed_member_ids ?? [],
+      secretaryId: prefill.proposed_secretary_id ?? null, room: "" }, state, { count: 1 });
+    return initialForm(editing, projects, prefill, request, first ? toManilaInput(first) : undefined);
+  });
   const [attempted, setAttempted] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [slots, setSlots] = React.useState<string[] | null>(null);
@@ -154,7 +161,8 @@ export function ScheduleForm({ state, users, editing, prefill, request, busy = f
         )}
         {prefill && f.projectId === "new" && (
           <p className="rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-xs">
-            Filled in from <strong>{prefill.group_label}</strong>&apos;s registration. Check the details, then set the schedule and panel below.
+            Filled in from <strong>{prefill.group_label}</strong>&apos;s registration. It is set to a <strong>Final defense</strong> at the next free
+            time (weekdays, 9 AM–4 PM); the room is left blank so you can add it later. Change anything you need, then click Schedule defense.
             {!prefill.adviser_id && prefill.adviser_name && (
               <span className="mt-1 block text-warning">
                 The group named &quot;{prefill.adviser_name}&quot; as adviser, who has no CDEMS account yet. Create their account in Faculty Accounts
@@ -244,7 +252,7 @@ export function ScheduleForm({ state, users, editing, prefill, request, busy = f
           </div>
           <div className="space-y-1">
             <Label htmlFor="sf-room">Room or meeting link</Label>
-            <Input id="sf-room" value={f.room} onChange={(e) => set("room", e.target.value)} placeholder="CCS AVR 2" />
+            <Input id="sf-room" value={f.room} onChange={(e) => set("room", e.target.value)} placeholder="Optional: leave blank to add later" />
           </div>
         </div>
       </fieldset>

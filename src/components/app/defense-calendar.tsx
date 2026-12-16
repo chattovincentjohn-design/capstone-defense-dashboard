@@ -109,7 +109,7 @@ export function DefenseCalendar({ sessions }: { sessions: SessionBundle[] }) {
                         <span className="font-semibold tabular-nums">{timeLabel(b.session.scheduled_at)}</span>{" "}
                         {b.session.paused_at && !b.session.is_locked && <span className="font-bold">PAUSED · </span>}
                         {b.project.group_label}
-                        <span className="block truncate text-[10px] opacity-80">{STAGE_SHORT[b.session.stage]} · {b.session.room_or_link}</span>
+                        <span className="block truncate text-[10px] opacity-80">{STAGE_SHORT[b.session.stage]} · {b.session.room_or_link?.trim() || "Room TBA"}</span>
                       </Link>
                     </li>
                   ))}
@@ -137,7 +137,7 @@ export function DefenseCalendar({ sessions }: { sessions: SessionBundle[] }) {
                     <span className="block text-[11px] font-semibold text-destructive">⚠ Conflict: {conflicts.get(b.session.id)!.join("; ")}</span>
                   )}
                   <span className="block font-semibold">{timeLabel(b.session.scheduled_at)} · {b.project.group_label}</span>
-                  <span className="block truncate text-xs opacity-80">{STAGE_LABEL[b.session.stage]} · {b.session.room_or_link}</span>
+                  <span className="block truncate text-xs opacity-80">{STAGE_LABEL[b.session.stage]} · {b.session.room_or_link?.trim() || "Room TBA"}</span>
                 </span>
               </Link>
             </li>

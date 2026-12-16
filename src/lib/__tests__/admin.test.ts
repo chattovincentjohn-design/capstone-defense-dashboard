@@ -67,6 +67,11 @@ describe("validateSchedule", () => {
   it("blocks a second open defense for the same project and stage", () => {
     expect(errors(state(), draft({ projectId: "p-g4", stage: "final", newProject: undefined })).join()).toMatch(/already has an open/);
   });
+  it("lets a defense be scheduled without a room (warning only)", () => {
+    const all = validateSchedule(draft({ room: "  " }), state(), USERS, new Date("2026-11-23"));
+    expect(all.some((i) => i.level === "error")).toBe(false);
+    expect(all.some((i) => i.level === "warning" && i.message.includes("No room yet"))).toBe(true);
+  });
   it("warns (does not block) on panel double-booking", () => {
     const w = validateSchedule(draft({ scheduledAt: "2026-11-23T01:30:00.000Z" }), state(), USERS, new Date("2026-11-01"));
     expect(w.some((i) => i.level === "warning" && i.message.includes("also booked"))).toBe(true);

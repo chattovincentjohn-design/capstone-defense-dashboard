@@ -23,11 +23,9 @@ export function WhenWhere({ iso, room, className, compact = false }: {
       )}
       <span className="flex items-center gap-1.5 font-semibold text-foreground"><CalendarDays className="size-4 text-primary" /> {date}</span>
       <span className="flex items-center gap-1.5 font-semibold text-foreground"><Clock className="size-4 text-primary" /> {time}</span>
-      {room && (
-        <span className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
-          <MapPin className="size-4 shrink-0 text-primary" /> <span className="break-words">{room}</span>
-        </span>
-      )}
+      <span className={cn("flex min-w-0 items-center gap-1.5 font-semibold", room?.trim() ? "text-foreground" : "text-muted-foreground")}>
+        <MapPin className="size-4 shrink-0 text-primary" /> <span className="break-words">{room?.trim() || "Room to be announced"}</span>
+      </span>
     </div>
   );
 }

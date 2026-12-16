@@ -338,7 +338,7 @@ export function validateSchedule(draft: ScheduleDraft, state: State, users: User
   // when
   if (!draft.scheduledAt || Number.isNaN(new Date(draft.scheduledAt).getTime())) err("Date and time are required.");
   else if (new Date(draft.scheduledAt) < now && !editing) warn("Scheduled time is in the past.");
-  if (!draft.room.trim()) err("Room or meeting link is required.");
+  if (!draft.room.trim()) warn("No room yet. You can add it later with Edit; it shows as \"Room to be announced\" until then.");
 
   // panel
   if (!draft.chairId) err("Assign a Defense Chair.");
