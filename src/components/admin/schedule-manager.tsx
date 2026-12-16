@@ -262,6 +262,11 @@ export function ScheduleManager({ prefill = null, onPrefillDone }: {
                           <span className="font-medium">{b.project.group_label}</span>
                         </div>
                         <p className="text-xs text-muted-foreground">{b.project.title}</p>
+                        {b.members.length > 0 && (
+                          <p className="mt-1 text-xs">
+                            <span className="text-muted-foreground">Researchers:</span> {b.members.map((m) => m.student_name).join(", ")}
+                          </p>
+                        )}
                       </td>
                       <td className="max-w-40 break-words px-2 py-2.5 text-xs">{b.session.room_or_link?.trim() || <span className="text-muted-foreground">To be announced</span>}</td>
                       <td className="px-2 py-2.5 text-xs">
