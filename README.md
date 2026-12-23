@@ -140,6 +140,15 @@ Without those variables the app runs in demo mode as before.
 
 The publishable key is safe in the browser; access is enforced by the RLS policies and RPC checks in the migrations.
 
+## Research Archive link
+
+After a group passes its **final** defense and every mandatory revision is resolved, the Program Chair sees **Research Archive**
+on the locked defense and sends the paper to the Capstone Research Archive with one click. The title, abstract, members, adviser
+and manuscript go across (separate manuscript parts are joined into one PDF). Each project can be sent once.
+
+Set `ARCHIVE_URL` (e.g. `https://jhcsc-capstone-archive.vercel.app`) and `ARCHIVE_LINK_SECRET` in Vercel. On the archive, set
+`CDEMS_LINK_SECRET` to the same value and `CDEMS_FILES_ORIGIN` to this project's Supabase URL. Without them the link stays off.
+
 ## Layout
 
 | Path | Purpose |

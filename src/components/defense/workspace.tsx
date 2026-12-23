@@ -14,6 +14,7 @@ import { PanelStatusList } from "./panel-status";
 import { RemindPanel } from "./remind-panel";
 import { RevisionTracker } from "./revision-tracker";
 import { RubricScorer } from "./rubric-scorer";
+import { SendToArchive } from "./send-to-archive";
 import { WorkspaceHeader } from "./workspace-header";
 import { allSubmitted, canPauseDefense, canStartDefense, isPaused, type Viewer } from "@/lib/permissions";
 import type { SessionBundle, User } from "@/lib/types";
@@ -21,6 +22,7 @@ import { fmtDateTime } from "@/lib/utils";
 import { Lock as LockIcon, Play } from "lucide-react";
 import * as React from "react";
 import { ROLE_LABEL } from "@/lib/types";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 
 export function DefenseWorkspace({ sessionId }: { sessionId: string }) {
   const { bundle, viewer, actions, userById, hydrated, order } = useDefenseSession(sessionId);
@@ -64,6 +66,10 @@ export function DefenseWorkspace({ sessionId }: { sessionId: string }) {
             <CardHeader><CardTitle className="flex items-center gap-2"><ClipboardList className="size-4" /> Revision Checklist</CardTitle></CardHeader>
             <CardContent><RevisionTracker bundle={bundle} viewer={viewer} onResolve={actions.resolveRevision} /></CardContent>
           </Card>
+
+          {isSupabaseConfigured() && viewer.isAdmin && bundle.session.stage === "final" && bundle.session.is_locked && (
+            <SendToArchive sessionId={sessionId} openRevisions={bundle.comments.filter((c) => c.severity === "mandatory" && !c.is_resolved).length} />
+          )}
         </div>
 
         {/* RIGHT — Evaluation & Feedback */}
