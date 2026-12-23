@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { ThemePicker } from "./theme-picker";
 
 /** JHCSC School of Computing Studies seal. */
 export function BrandLogo({ size = 40, className }: { size?: number; className?: string }) {
@@ -27,7 +28,7 @@ export function TopBar({ left, children, sticky = true }: { left?: React.ReactNo
           <p className="brand-title truncate text-lg xl:text-[22px] 2xl:text-2xl">Capstone Defense Evaluation and Management System</p>
           <p className="text-xs text-muted-foreground">JHCSC · School of Computing Studies</p>
         </div>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 md:ml-0">{children}</div>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 md:ml-0">{children}<ThemePicker /></div>
       </div>
     </header>
   );

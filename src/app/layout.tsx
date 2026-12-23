@@ -6,6 +6,7 @@ import "@fontsource/inter/700.css";
 import "@fontsource/libre-caslon-text/400.css";
 import { StoreProvider } from "@/components/app/store-provider";
 import { AppFooter } from "@/components/app/brand";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,7 +21,10 @@ export const viewport = { themeColor: "#7a1f2b" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="antialiased">
         <StoreProvider>{children}</StoreProvider>
         <AppFooter />
